@@ -128,8 +128,8 @@ private fun Summary(service: ServiceView) {
     Card(colors = CardDefaults.cardColors(containerColor = palette.Mantle)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Dot(toneOf(service.shownState))
-                Spacer(Modifier.width(8.dp))
+                ServiceIcon(service.Icon, service.shownState, behind = palette.Mantle, size = 40.dp)
+                Spacer(Modifier.width(12.dp))
                 Text(service.shownState, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 if (service.Planned) Text("  (planned)", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

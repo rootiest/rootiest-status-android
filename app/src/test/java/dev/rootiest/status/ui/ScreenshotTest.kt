@@ -1,5 +1,6 @@
 package dev.rootiest.status.ui
 
+import android.content.Context
 import android.widget.FrameLayout
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -11,6 +12,9 @@ import androidx.core.view.drawToBitmap
 import androidx.glance.appwidget.AppWidgetId
 import androidx.glance.appwidget.compose
 import androidx.test.core.app.ApplicationProvider
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.serviceLoaderEnabled
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.rootiest.status.StatusUiState
 import dev.rootiest.status.data.Appearance
@@ -85,6 +89,13 @@ class ScreenshotTest {
 
     @Before
     fun fixedZone() = TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+
+    // No network fetcher, so the service icons never load from icons.rootiest.fyi and the pictures always show the plain logo
+    // that stands in for them.
+    @Before
+    fun noNetworkImages() = SingletonImageLoader.setUnsafe(
+        ImageLoader.Builder(ApplicationProvider.getApplicationContext<Context>()).serviceLoaderEnabled(false).build(),
+    )
 
     @After
     fun restoreZone() = TimeZone.setDefault(zone)
