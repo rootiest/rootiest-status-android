@@ -20,7 +20,8 @@ The app shows the same snapshot as [status.rootiest.dev](https://status.rootiest
   where it is (`Place`: "St. Louis, Missouri (Central US)", or the state's name) in a
   tooltip, as a hover or a tap does on the status page; a hub too old to send them
   gets the note as it is;
-- every group of services: state dot (its health when it has health checks), uptime text and the per-day uptime strip, and
+- every group of services: the service's icon with its state dot as a badge on it (its health when it has health checks; see
+  [Icons](#icons)), uptime text and the per-day uptime strip, and
   for a service that publishes a backup report the hub's backup line ("Last backup 3 h
   ago (...)"), grey when unknown and yellow when the backup is older than the hub
   allows (`Backup`, rootiest-hub's `BackupView`; also on the detail screen). Its time
@@ -542,7 +543,7 @@ Two modules, package `dev.rootiest.status`, Kotlin with Jetpack Compose and Mate
 | `ui/SettingsScreen.kt` | settings: notifications, push status, the background check, appearance, service list, times, about |
 | `ui/WatchListScreen.kt` | the services and servers to notify about, one switch each |
 | `ui/LicensesScreen.kt` | the open-source licenses, from the list the AboutLibraries plugin generates |
-| `ui/Components.kt` | pieces both screens use: error banner, section title and sticky section header, dot, uptime strip |
+| `ui/Components.kt` | pieces both screens use: error banner, section title and sticky section header, dot, service icon with its badge, uptime strip |
 | `data/Problems.kt` | what counts as a problem: what the widget lists, and the list arranged by the Service list setting |
 | `data/StatusCache.kt` | the last good snapshot, saved for the widget and the tile |
 | `data/Settings.kt` | `Appearance`, `ServiceListMode`, `RefreshInterval` and `SettingsStore` (the saved settings: appearance, service list, interval, muted names) |
@@ -585,6 +586,17 @@ The launcher shows the app as **Status** (`launcher_name`, on the phone's and th
 activity): the Rootiest apps are meant to share a launcher folder, where the icon tells them apart and
 "Rootiest Status" would be cut short. Everywhere else (app info, the Quick Settings tile, the widget
 picker, the watch's tile and complication) it is still **Rootiest Status** (`app_name`).
+
+### Icons
+
+Each service shows its rootiest-icons icon, as on the status page: a list row at 36 dp and the detail screen's summary at
+40 dp, with the state's dot as a badge on its lower right, ringed in the card's colour (`ServiceIcon` in
+`ui/Components.kt`). The hub names the icon (`ServiceView.Icon`, from its catalog's `icon`); the app loads its 128 px
+raster from `https://icons.rootiest.fyi/`, `dark/` in the dark theme and `light/` in the light one, with Coil, which keeps
+it on disk so it shows offline once seen. Until it loads, when it cannot, and for a hub too old to send `Icon`, the plain
+Rootiest logo stands in (`ic_rootiest_logo`, written from rootiest-icons `source/logo.svg`). A new service needs no app
+release: its icon comes with its catalog entry. The screenshot tests use an image loader without network, so their images
+always show the logo.
 
 The launcher icon is the Rootiest Status icon from rootiest-icons (`rootiest-status`: the
 infra-cyan swirl with the heartbeat emblem) on Mocha base, with a monochrome version for themed

@@ -53,6 +53,7 @@ data class ServiceView(
     val Checks: List<CheckView> = emptyList(), // its sub-checks ("SMTP submission", "IMAP"); a down one makes Shown unhealthy; staff only
     val Health: String = "", // its containers' health checks: healthy, unhealthy, starting, or "" (none known)
     val Shown: String = "", // what the page's pill and dot say: State, or healthy/starting for one that answers; "" from older hubs
+    val Icon: String = "", // its rootiest-icons icon by name ("rootiest-gitea"); "" from older hubs, shown as the plain logo
 ) {
     // What to show for the service: the hub's Shown, or its State from a hub too old to send one.
     val shownState: String get() = Shown.ifEmpty { State }

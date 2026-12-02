@@ -361,8 +361,8 @@ private fun Modifier.dottedUnderline(color: Color) = drawBehind {
 private fun ServiceRow(service: ServiceView, onClick: () -> Unit) {
     Column(Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Dot(toneOf(service.shownState))
-            Spacer(Modifier.width(8.dp))
+            ServiceIcon(service.Icon, service.shownState, behind = palette.Mantle)
+            Spacer(Modifier.width(12.dp))
             Text(service.Name, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
             Text(service.Uptime, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
