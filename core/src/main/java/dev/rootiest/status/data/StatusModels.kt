@@ -26,6 +26,7 @@ data class HostView(
     val Planned: Boolean = false,
     val Location: String = "", // where it is, as a code ("MO"); "" from older hubs
     val Place: String = "", // the location in full ("St. Louis, Missouri (Central US)", or the state's name); "" from older hubs
+    val Icon: String = "", // its rootiest-icons icon by name ("rootiest-server-atlas"); "" from older hubs, shown as the plain logo
 ) {
     // Note without the location at its start, for the line that shows the location as a tap target.
     val noteRest: String
