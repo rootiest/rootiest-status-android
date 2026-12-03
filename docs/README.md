@@ -598,6 +598,11 @@ Rootiest logo stands in (`ic_rootiest_logo`, written from rootiest-icons `source
 release: its icon comes with its catalog entry. The screenshot tests use an image loader without network, so their images
 always show the logo.
 
+Each server in the Servers section shows its icon the same way, at 36 dp with its state's dot (`HostView.Icon`, from the
+catalog's server `icon`: `rootiest-server-atlas` and so on, the figure each server is named after). The status page plays
+the server's animated icon instead (its icon morphing through the services it hosts); the app shows the still one, since
+Coil here plays neither SVG nor animated images.
+
 The launcher icon is the Rootiest Status icon from rootiest-icons (`rootiest-status`: the
 infra-cyan swirl with the heartbeat emblem) on Mocha base, with a monochrome version for themed
 icons; the status-bar icon (`ic_stat_status`, also the tile's and complication's fallback) is the

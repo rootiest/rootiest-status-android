@@ -297,8 +297,9 @@ private fun HostRow(host: HostView) {
     Card(colors = CardDefaults.cardColors(containerColor = palette.Mantle)) {
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Dot(toneOf(host.State))
-                Spacer(Modifier.width(8.dp))
+                // the server's icon with its state as the dot, as the page shows it (the page plays the animated one)
+                ServiceIcon(host.Icon, host.State, behind = palette.Mantle)
+                Spacer(Modifier.width(10.dp))
                 Text(host.Name, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.weight(1f))
                 // in its dot's color, as the status page colors it
