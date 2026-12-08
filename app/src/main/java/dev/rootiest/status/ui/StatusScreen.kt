@@ -58,6 +58,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.rootiest.status.R
 import dev.rootiest.status.StatusUiState
+import dev.rootiest.status.data.ServiceCard
+import dev.rootiest.status.data.cards
 import dev.rootiest.status.data.Event
 import dev.rootiest.status.data.HostView
 import dev.rootiest.status.data.recentMessages
@@ -218,10 +220,11 @@ private fun StatusList(full: StatusView, viewer: String?, listMode: ServiceListM
             }
             view.Groups.forEach { group ->
                 stickyHeader(key = "group:" + group.Name) { SectionHeader(group.Name) }
-                itemsIndexed(group.Services, key = { _, s -> "service:" + group.Name + "/" + s.Name }) { i, service ->
+                val cards = group.cards()
+                itemsIndexed(cards, key = { _, c -> "service:" + group.Name + "/" + c.service.Name }) { i, card ->
                     // the group's rows together look like one card: round only its first and last corners
                     val first = i == 0
-                    val last = i == group.Services.lastIndex
+                    val last = i == cards.lastIndex
                     val corner = 12.dp
                     Box(
                         Modifier.fillMaxWidth()
@@ -233,7 +236,7 @@ private fun StatusList(full: StatusView, viewer: String?, listMode: ServiceListM
                                 ),
                             )
                             .padding(start = 4.dp, end = 4.dp, top = if (first) 4.dp else 0.dp, bottom = if (last) 4.dp else 0.dp),
-                    ) { ServiceRow(service) { onOpenService(group.Name, service.Name) } }
+                    ) { ServiceRow(card) { onOpenService(group.Name, it) } }
                 }
             }
             messages.drop(1).takeIf { it.isNotEmpty() }?.let { earlier ->
@@ -358,21 +361,55 @@ private fun Modifier.dottedUnderline(color: Color) = drawBehind {
     )
 }
 
+// A service's row, and inside it each service shown in its card (a part), as on the status page. The icon's dot says the worst state
+// among them; a part that is worse off is named beside the uptime. Each part opens its own screen.
 @Composable
-private fun ServiceRow(service: ServiceView, onClick: () -> Unit) {
-    Column(Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(8.dp)) {
+private fun ServiceRow(card: ServiceCard, onOpen: (String) -> Unit) {
+    val service = card.service
+    Column(Modifier.clip(RoundedCornerShape(8.dp)).clickable { onOpen(service.Name) }.padding(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            ServiceIcon(service.Icon, service.shownState, behind = palette.Mantle)
+            ServiceIcon(service.Icon, card.shownState, behind = palette.Mantle)
             Spacer(Modifier.width(12.dp))
             Text(service.Name, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
-            Text(service.Uptime, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val worse = card.worsePart
+            if (worse != null) {
+                Text(card.stateText, style = MaterialTheme.typography.bodySmall, color = toneOf(worse.shownState))
+            } else {
+                Text(service.Uptime, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
-        if (service.Detail.isNotEmpty()) Text(service.Detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (service.Checks.isNotEmpty()) ChecksText(service.Checks)
-        service.Backup?.let { BackupText(it) }
-        service.MailTest?.let { MailTestText(it) }
+        ServiceLines(service)
         Spacer(Modifier.height(6.dp))
         UptimeBar(service.Bar)
+        card.parts.forEach { part -> PartRow(part, cardIcon = service.Icon) { onOpen(part.Name) } }
+    }
+}
+
+// A service inside another's card: its own icon when it differs from the card's, else a dot; its name, note and state; a thinner
+// uptime strip; and its lines.
+@Composable
+private fun PartRow(part: ServiceView, cardIcon: String, onClick: () -> Unit) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(start = 8.dp, top = 4.dp, bottom = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (part.Icon.isNotEmpty() && part.Icon != cardIcon) {
+                ServiceIcon(part.Icon, part.shownState, behind = palette.Mantle, size = 24.dp)
+            } else {
+                Dot(toneOf(part.shownState))
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(part.Name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.weight(1f))
+            Text(
+                if (part.Planned) "planned downtime" else part.shownState,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (part.Planned) palette.Yellow else toneOf(part.shownState),
+            )
+        }
+        if (part.Uptime.isNotEmpty()) Text(part.Uptime, style = MaterialTheme.typography.bodySmall, color = muted)
+        ServiceLines(part)
+        Spacer(Modifier.height(4.dp))
+        UptimeBar(part.Bar, height = 8.dp)
     }
 }

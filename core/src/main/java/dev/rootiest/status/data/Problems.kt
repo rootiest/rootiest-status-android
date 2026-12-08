@@ -16,15 +16,22 @@ val ServiceView.isProblem: Boolean get() = State != "up" && State != "standby"
 val HostView.isProblem: Boolean get() = State != "healthy"
 
 // The list as the user chose to see it (Settings > Service list). Problems first keeps each group in place and moves
-// its problems to the top, in their order; problems only also drops healthy rows and groups left empty.
+// its problems to the top, in their order; problems only also drops healthy rows and groups left empty. A card goes as one: a part that
+// is down moves its whole card (and keeps it in the list), and the parts of a card that moves go with it.
 fun StatusView.arranged(mode: ServiceListMode): StatusView = when (mode) {
     ServiceListMode.All -> this
     ServiceListMode.ProblemsFirst -> copy(
         Hosts = Hosts?.sortedBy { !it.isProblem },
-        Groups = Groups.map { g -> g.copy(Services = g.Services.sortedBy { !it.isProblem }) },
+        Groups = Groups.map { g -> g.problemCards().let { bad -> g.copy(Services = g.Services.sortedBy { !bad(it) }) } },
     )
     ServiceListMode.ProblemsOnly -> copy(
         Hosts = Hosts?.filter { it.isProblem },
-        Groups = Groups.map { g -> g.copy(Services = g.Services.filter { it.isProblem }) }.filter { it.Services.isNotEmpty() },
+        Groups = Groups.map { g -> g.problemCards().let { bad -> g.copy(Services = g.Services.filter(bad)) } }.filter { it.Services.isNotEmpty() },
     )
+}
+
+// Whether a service's card (its own, or the one it is shown inside) has a problem in it.
+private fun GroupView.problemCards(): (ServiceView) -> Boolean {
+    val bad = cards().filter { it.isProblem }.flatMap { c -> listOf(c.service) + c.parts }.toSet()
+    return { it in bad }
 }

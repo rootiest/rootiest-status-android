@@ -29,6 +29,10 @@ class Palette(
     val Accent: Color, // fills: buttons, highlights
     val OnAccent: Color, // text on an Accent fill
     val AccentText: Color, // accent-colored text on Base
+    // the response-time charts' other lines, as the status page colors them (the first line is Blue)
+    val Mauve: Color,
+    val Teal: Color,
+    val Pink: Color, // a line timed by a server's heartbeat
 )
 
 val Mocha = Palette(
@@ -48,6 +52,9 @@ val Mocha = Palette(
     Accent = Color(0xFFA6E3A1), // green
     OnAccent = Color(0xFF11111B), // crust
     AccentText = Color(0xFFA6E3A1), // green
+    Mauve = Color(0xFFCBA6F7),
+    Teal = Color(0xFF94E2D5),
+    Pink = Color(0xFFF5C2E7),
 )
 
 val Latte = Palette(
@@ -67,6 +74,9 @@ val Latte = Palette(
     Accent = Color(0xFFDD7878), // flamingo: 2.6:1 on Base, so for fills only
     OnAccent = Color(0xFF11111B), // Mocha crust: 6.3:1 on flamingo
     AccentText = Color(0xFF9B5454), // flamingo darkened 30%: 4.9:1 on Base
+    Mauve = Color(0xFF8839EF),
+    Teal = Color(0xFF179299),
+    Pink = Color(0xFFC43C93), // the page's: Latte pink darkened, to show on Base
 )
 
 // Mocha unless RootiestTheme says otherwise: the widget draws outside it and stays dark.

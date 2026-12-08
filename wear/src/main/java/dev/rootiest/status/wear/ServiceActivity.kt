@@ -84,10 +84,13 @@ internal fun ServiceDetail(name: String, service: ServiceView?, events: List<Eve
             item { Note(if (service.Planned) "${service.shownState} (planned)" else service.shownState, Color(levelColor(levelOf(service.shownState)))) }
             if (service.Uptime.isNotEmpty()) item { Note(service.Uptime, Muted) }
             if (service.Detail.isNotEmpty()) item { Note(service.Detail, Color.Unspecified) }
+            if (service.Note.isNotEmpty()) item { Note(service.Note, Muted) }
             // compact: only the sub-checks that are down, with why, and the mail test only when it needs a look
             service.failingChecks.forEach { check -> item { Note(check.text, Color(levelColor("bad"))) } }
             service.Backup?.let { backup -> item { Note(backup.text(WatchTimes, now), backupColor(backup)) } }
             service.MailTest?.takeIf { it.Level == "warn" }?.let { test -> item { Note(test.text(WatchTimes, now), Color(levelColor("warn"))) } }
+            service.GmailTest?.takeIf { it.Level == "warn" }?.let { test -> item { Note(test.text(WatchTimes, now), Color(levelColor("warn"))) } }
+            service.MailReports?.takeIf { it.Level == "warn" }?.let { r -> item { Note(r.Warnings.firstOrNull() ?: r.text(WatchTimes, now), Color(levelColor("warn"))) } }
             if (service.Host.isNotEmpty()) item { Note(service.Host, Muted) }
             item { Section("Recent changes") }
             if (events.isEmpty()) {

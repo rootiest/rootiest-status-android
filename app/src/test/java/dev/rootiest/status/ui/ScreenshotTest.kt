@@ -24,7 +24,11 @@ import dev.rootiest.status.data.ClockHours
 import dev.rootiest.status.data.Event
 import dev.rootiest.status.data.GroupView
 import dev.rootiest.status.data.HostView
+import dev.rootiest.status.data.GmailTestLine
+import dev.rootiest.status.data.MailReportsLine
 import dev.rootiest.status.data.MailTestLine
+import dev.rootiest.status.data.Spark
+import dev.rootiest.status.data.SparkPath
 import dev.rootiest.status.data.NotifyAfter
 import dev.rootiest.status.data.RefreshInterval
 import dev.rootiest.status.data.ServiceListMode
@@ -134,23 +138,39 @@ class ScreenshotTest {
         )
     }
 
-    // Mail and Webmail as staff see them: each sub-check's state in its colour (IMAP down, with why), and the mail test that failed in
-    // yellow under the backup line; times as dates, so the picture does not change from one day to the next
+    // Mail with Webmail inside its card, as staff see them: each sub-check's state in its colour (IMAP down, with why), the mail test
+    // that failed in yellow, the Gmail test, and the mail reports with a warning; times as dates, so the picture does not change from one
+    // day to the next. Notifications holds Signal push and the MQTT brokers, one of them down, which the card's dot and line say.
+    private val spark = Spark(
+        Has = true,
+        Paths = listOf(SparkPath("l0", "M2.0 30.0L4.9 34.9L7.8 32.9L10.7 32.3L13.6 37.3L16.5 38.4L19.4 33.4L22.3 32.5L25.1 35.3L28.0 32.0L30.9 26.0L33.8 26.5L36.7 28.5L39.6 24.1L42.5 21.1L45.4 25.3L48.3 27.8L51.2 24.8L54.1 26.1L57.0 32.6L59.9 33.8L62.8 31.2L65.7 34.3L68.6 38.9L71.4 36.1L74.3 32.3L77.2 34.8L80.1 35.3L83.0 29.2L85.9 26.1L88.8 28.7L91.7 27.2L94.6 21.8L97.5 22.7L100.4 27.2L103.3 25.9L106.2 23.8L109.1 28.8L112.0 33.5L114.9 31.6L117.7 31.5L120.6 37.0L123.5 38.2L126.4 33.6L129.3 33.5L132.2 36.6L135.1 33.2L138.0 27.3"), SparkPath("l1", "M2.0 32.2L4.9 26.7L7.8 24.4L10.7 27.0L13.6 24.6L16.5 18.4L19.4 18.4L22.3 21.3L25.1 18.3L28.0 15.2L30.9 19.6L33.8 23.4L36.7 21.1L39.6 21.7L42.5 28.1L45.4 30.0L48.3 26.8L51.2 28.4L54.1 32.7L57.0 30.1L59.9 25.1L62.8 26.5L65.7 27.5L68.6 21.8L71.4 18.0L74.3 20.8L77.2 20.7L80.1 15.9L83.0 16.5L85.9 21.9L88.8 22.0L91.7 19.7L94.6 24.2L97.5 29.5L100.4 27.8L103.3 26.4L106.2 31.0L109.1 32.5L112.0 27.4L114.9 25.7L117.7 28.5L120.6 25.8L123.5 19.5L126.4 19.6L129.3 22.0L132.2 18.4L135.1 15.0L138.0 19.1")),
+        Title = "Average response time, last 24 hours: Atlas 118 ms, Heracles 142 ms",
+    )
     private val mailGroup = GroupView(
-        "Mail",
+        "Messaging",
         listOf(
             ServiceView(
-                Name = "Mail", Host = "mail.rootiest.dev", State = "up", Health = "unhealthy", Shown = "unhealthy", Uptime = "100.00% over 60 days",
-                Bar = public.Groups[0].Services[0].Bar,
+                ID = "stalwart", Name = "Mail", Host = "mail.rootiest.dev", State = "up", Health = "unhealthy", Shown = "unhealthy", Uptime = "100.00% over 60 days",
+                Bar = public.Groups[0].Services[0].Bar, Icon = "rootiest-mail", Spark = spark,
                 Backup = BackupLine("Last backup 1 h ago", "ok", "2026-11-28T12:27:20Z", "Prometheus → Backblaze, 15.3 MiB"),
                 MailTest = MailTestLine("Last mail test 4 h ago", "warn", "2026-11-28T09:06:54Z", "failed: not delivered within 3 min"),
-                Checks = listOf(CheckView("SMTP submission", "up"), CheckView("IMAP", "down", "TLS: certificate expired on 2026-11-27")),
+                MailReports = MailReportsLine("Mail reports 3 h ago", "warn", "2026-11-28T10:00:00Z", "DMARC 14 pass · TLS 4 ok", listOf("rootiest.org: 2 failed TLS sessions (certificate-expired 2)")),
+                GmailTest = GmailTestLine("Last Gmail test 2 h ago", "ok", "2026-11-28T11:00:00Z", "to Gmail in 6 s · from Gmail in 9 s"),
+                Checks = listOf(CheckView("SMTP", "up"), CheckView("IMAP", "down", "TLS: certificate expired on 2026-11-27")),
             ),
             ServiceView(
-                Name = "Webmail", Host = "webmail.rootiest.dev", State = "up", Health = "healthy", Shown = "healthy", Uptime = "99.86% over 60 days",
-                Bar = public.Groups[0].Services[0].Bar,
+                ID = "bulwark", PartOf = "stalwart", Name = "Webmail", Host = "webmail.rootiest.dev", State = "up", Health = "healthy", Shown = "healthy", Uptime = "99.86% over 60 days",
+                Bar = public.Groups[0].Services[0].Bar, Icon = "rootiest-mail",
+                Spark = spark.copy(Paths = listOf(SparkPath("l0", "M2.0 43.6L4.9 43.1L7.8 39.1L10.7 40.9L13.6 43.3L16.5 38.5L19.4 33.9L22.3 35.8L25.1 35.7L28.0 29.8L30.9 28.2L33.8 32.3L36.7 31.9L39.6 28.4L42.5 31.6L45.4 37.3L48.3 36.5L51.2 35.2L54.1 40.5L57.0 44.1L59.9 40.6L62.8 39.4L65.7 43.3L68.6 42.1L71.4 36.0L74.3 35.2L77.2 37.4L80.1 33.4L83.0 28.3L85.9 30.4L88.8 33.0L91.7 29.5L94.6 28.6L97.5 34.4L100.4 36.9L103.3 34.4L106.2 36.7L109.1 42.8L112.0 42.4L114.9 39.0L117.7 41.5L120.6 44.2L123.5 39.5L126.4 35.3L129.3 37.4L132.2 36.9L135.1 30.6L138.0 29.0")), Title = "Average response time, last 24 hours: Atlas 96 ms"),
                 Backup = BackupLine("Last backup 1 h ago", "ok", "2026-11-28T12:27:20Z", "Prometheus → Backblaze, 3.7 MiB"),
-                Checks = listOf(CheckView("Login page", "up"), CheckView("RootiestID sign-in", "up")),
+                Checks = listOf(CheckView("Login", "up"), CheckView("RootiestID", "up")),
+            ),
+            ServiceView(ID = "ntfy", Name = "Notifications", Host = "ntfy.rootiest.dev", State = "up", Shown = "healthy", Uptime = "99.99% over 60 days", Bar = public.Groups[0].Services[0].Bar, Icon = "rootiest-notify"),
+            ServiceView(ID = "molly", PartOf = "ntfy", Name = "Signal push", Host = "molly.rootiest.dev", State = "up", Shown = "up", Uptime = "100.00% over 60 days", Bar = public.Groups[0].Services[0].Bar, Icon = "rootiest-signal"),
+            ServiceView(
+                ID = "mqtt", PartOf = "ntfy", Name = "MQTT broker", Host = "mosquitto", Direct = true, State = "down", Shown = "down", Uptime = "98.20% over 60 days",
+                Bar = public.Groups[0].Services[0].Bar, Icon = "rootiest-mqtt", Note = "serves IoT traffic",
+                Checks = listOf(CheckView("Pub/sub", "down", "no answer within 10 s")),
             ),
         ),
     )
@@ -159,7 +179,7 @@ class ScreenshotTest {
     @Test fun listMail() = shoot("list-mail") { list(StatusUiState(view = mailView, signedInAs = "Chris", viewFor = "Chris")) }
 
     @Test fun serviceMail() = shoot("service-mail") {
-        ServiceScreen(StatusUiState(view = mailView), "Mail", "Mail", muted = false, onMute = {}, onRefresh = {}, onBack = {})
+        ServiceScreen(StatusUiState(view = mailView), "Messaging", "Mail", muted = false, onMute = {}, onRefresh = {}, onBack = {})
     }
 
     @Test fun serviceDetail() = shoot("service-notes") {

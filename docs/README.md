@@ -38,6 +38,26 @@ The app shows the same snapshot as [status.rootiest.dev](https://status.rootiest
   shape as the backup's), coloured as the backup line: yellow when the last test failed or is
   overdue, grey while the test is off or has not run (then the hub's text, such as "Mail test
   off (no bot accounts set)"). Its time follows Settings > Times; also on the detail screen.
+- for staff, Mail's Gmail test under the mail test ("Last Gmail test 2 h ago (to Gmail in 6 s ·
+  from Gmail in 9 s)"; `GmailTest`, rootiest-hub's `GmailTestView`) and its mail reports summary
+  ("Mail reports 3 h ago (DMARC 14 pass · TLS 4 ok)"; `MailReports`, rootiest-hub's
+  `MailReportsView`), coloured as the mail test, with each of the reports' warnings on a yellow
+  line of its own under it;
+- a service's note from the catalog ("serves IoT traffic"; `Note`);
+- **cards that hold other services**, as on the page: a service the catalog shows inside
+  another's card (`PartOf`, the card's `ID`; Webmail in Mail's card, Signal push and the MQTT
+  brokers in Notifications') is drawn inside it, under the card's own lines, with a dot (or its
+  own icon when it differs from the card's), its state, a thinner uptime strip and its own lines.
+  The card's dot says the worst state among them, and a part worse off than the card's service
+  is named in place of the uptime ("MQTT broker down"). A tap on a part opens its own screen,
+  which links back to its card; the card's screen lists its parts under **In this card**. The
+  hub sends `PartOf` only when the viewer sees the card too, so for anyone else the part stays
+  a row of its own; Problems first and Problems only move and keep a card as one
+  (`data/Cards.kt`).
+- for staff, on the detail screen, the service's response-time chart over the last 24 hours as
+  the hub draws it (`Spark`: one SVG path per edge server, blue then mauve, or one pink line timed
+  by a server's heartbeat), with "24 h" on its left, the mean of its lines on its right, and each
+  line's mean under it; each part under **In this card** has its own small chart.
 
 **Messages** are what someone posted on the status page's Recent events list: the newest five
 of the last week that this viewer may read, with their severity and time, and for staff who
@@ -351,9 +371,10 @@ stale it fetches the public status itself (see **When the phone is away** below)
   problems first, as the phone's Problems first setting arranges them, and the earlier
   messages. Times are relative, as the watch has no Settings of its own.
 - **A service** (`ServiceActivity.kt`), opened by a tap on its row: its state, uptime,
-  detail, each sub-check that is down with why (in red; ones that are up are left out), last
-  backup, the mail test only while it is yellow (failed or overdue), address and recent changes. A snapshot has to fit a 100 KB Data
-  Layer item, so `WatchSnapshot.encode` leaves out the 90-day uptime bars, the servers'
+  detail, note, each sub-check that is down with why (in red; ones that are up are left out), last
+  backup, the mail test, Gmail test and mail reports only while they are yellow, address and recent changes. In the list a
+  card's parts follow its row, marked "└", and the card's row says the worst state among them. A snapshot has to fit a 100 KB Data
+  Layer item, so `WatchSnapshot.encode` leaves out the 90-day uptime bars, the response-time charts, the servers'
   notes and vitals, and every event but the recent messages and the services' changes.
 - **Installing**: the watch APK is `wear-rootiest-status-<version>.apk` on each release.
   Sideload it with adb over Wi-Fi: on the watch turn on Developer options (tap Build
@@ -639,7 +660,8 @@ comparison): JVM tests, no device needed, including the screen and screenshot te
 The `data/` tests live in `core/src/test`, with the JSON fixtures in
 `core/src/test/resources` (the app's screen tests read the same files). `StatusApiTest` parses `status-sample.json`, a saved signed-out
 answer from the live API, and checks that unknown fields are ignored, the backup line parses and follows the time setting, and the mail test and sub-checks parse with or without them (and with no time) and read as the page writes them. `ProblemsTest`
-covers what the widget lists and the Service list arrangements, `ChangesTest` what counts as a change and muting, `DampingTest` the outage delay, `TimesTest` the time formats and strftime fields, `WidgetContentTest` what each widget choice shows, `SupportTest` what Report an issue fills in, `AuthTest` the challenge (the same test vector as rootiest-hub's) and reading a token, `GuestTest` the email path (which links the app takes, each request's JSON, and the desk's real answers in `support-guest-*.json`: its guest form, a refusal, a used link with its token, and a used-up link), `TicketsTest` the support desk's answers (`support-tickets.json`, `support-thread.json`, `support-form.json` and the refusal `support-422.json`, written by rootiest-hub's own API handlers), how the client sends the sign-in and each request's JSON, and how it reads refusals, `MarkdownTest` how messages are drawn and which links open. `LookupsTest` runs
+covers what the widget lists and the Service list arrangements, `CardsTest` how parts join their cards (the card's state, a part
+without its card, older hubs, arranging a card as one), the chart's means and the new fields parsing, `ChangesTest` what counts as a change and muting, `DampingTest` the outage delay, `TimesTest` the time formats and strftime fields, `WidgetContentTest` what each widget choice shows, `SupportTest` what Report an issue fills in, `AuthTest` the challenge (the same test vector as rootiest-hub's) and reading a token, `GuestTest` the email path (which links the app takes, each request's JSON, and the desk's real answers in `support-guest-*.json`: its guest form, a refusal, a used link with its token, and a used-up link), `TicketsTest` the support desk's answers (`support-tickets.json`, `support-thread.json`, `support-form.json` and the refusal `support-422.json`, written by rootiest-hub's own API handlers), how the client sends the sign-in and each request's JSON, and how it reads refusals, `MarkdownTest` how messages are drawn and which links open. `LookupsTest` runs
 the `data/Lookups.kt` functions against the same fixture (it relies on the fixture's
 Notes outage on 2026-10-27, so keep an answer with a service event when refreshing it). Refresh the
 fixture when the API changes:
@@ -655,7 +677,7 @@ JVM with Robolectric and check what is on screen with Compose's test rule
 (`createComposeRule()`), so they run in the same `testDebugUnitTest` with no device or
 emulator. `StatusScreenTest` covers the status list: signing in shows the Servers section at
 the top (#32), Problems only with nothing down says so, a section's title sticks while its rows
-scroll, Mail's sub-checks (a down one with why) and mail test show under it, and a failed refresh keeps the list under its error banner. `SupportScreenTest`
+scroll, Mail's sub-checks (a down one with why) and mail test show under it, a part is drawn once inside its card and opens itself, and a failed refresh keeps the list under its error banner. `SupportScreenTest`
 covers Support: the sign-in prompt and its link to create a RootiestID, no tickets, the list with whose turn it is, a thread with its
 Markdown drawn and staff replies from Rootiest Support, the reply box (its text kept until the
 desk takes the reply), closing, and the new-ticket form (Report an issue's prefill, the desk's
