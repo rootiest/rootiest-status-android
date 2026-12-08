@@ -138,7 +138,7 @@ class ScreenshotTest {
         )
     }
 
-    // Mail with Webmail inside its card, as staff see them: each sub-check's state in its colour (IMAP down, with why), the mail test
+    // Mail with Webmail inside its card, as staff see them: each sub-check's state in its color (IMAP down, with why), the mail test
     // that failed in yellow, the Gmail test, and the mail reports with a warning; times as dates, so the picture does not change from one
     // day to the next. Notifications holds Signal push and the MQTT brokers, one of them down, which the card's dot and line say.
     private val spark = Spark(

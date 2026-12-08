@@ -150,7 +150,7 @@ private fun StatusRow(
     state: String,
     problem: Boolean,
     planned: Boolean,
-    tone: String = state, // the state whose colour the dot takes, when the text says another's
+    tone: String = state, // the state whose color the dot takes, when the text says another's
     small: Boolean = false, // a service inside another's card
     onClick: (() -> Unit)? = null,
 ) {

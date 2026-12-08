@@ -41,7 +41,7 @@ The app shows the same snapshot as [status.rootiest.dev](https://status.rootiest
 - for staff, Mail's Gmail test under the mail test ("Last Gmail test 2 h ago (to Gmail in 6 s ·
   from Gmail in 9 s)"; `GmailTest`, rootiest-hub's `GmailTestView`) and its mail reports summary
   ("Mail reports 3 h ago (DMARC 14 pass · TLS 4 ok)"; `MailReports`, rootiest-hub's
-  `MailReportsView`), coloured as the mail test, with each of the reports' warnings on a yellow
+  `MailReportsView`), colored as the mail test, with each of the reports' warnings on a yellow
   line of its own under it;
 - a service's note from the catalog ("serves IoT traffic"; `Note`);
 - **cards that hold other services**, as on the page: a service the catalog shows inside

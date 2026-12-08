@@ -142,7 +142,7 @@ internal fun BackupText(backup: BackupLine) = ReportText(backup.text(LocalTimeFo
 @Composable
 internal fun MailTestText(test: MailTestLine) = ReportText(test.text(LocalTimeFormat.current, Instant.now()), test.Level)
 
-// A service's last Gmail test, coloured as the mail test's line.
+// A service's last Gmail test, colored as the mail test's line.
 @Composable
 internal fun GmailTestText(test: GmailTestLine) = ReportText(test.text(LocalTimeFormat.current, Instant.now()), test.Level)
 
@@ -202,7 +202,7 @@ internal fun ChecksText(checks: List<CheckView>) {
 // The Times setting, for every screen; App provides it.
 internal val LocalTimeFormat = staticCompositionLocalOf { TimeFormat() }
 
-// A response-time chart as the hub draws it, its lines in the page's colours: the span on its left and the mean of its lines on its
+// A response-time chart as the hub draws it, its lines in the page's colors: the span on its left and the mean of its lines on its
 // right, as the page shows them beside its chart. Nothing without data (Has is false for anyone but staff).
 @Composable
 internal fun ResponseChart(spark: Spark, modifier: Modifier = Modifier, height: Dp = 44.dp) {
@@ -230,7 +230,7 @@ internal fun ResponseChart(spark: Spark, modifier: Modifier = Modifier, height: 
     }
 }
 
-// Each line's colour and name with its mean, under a chart: "● Atlas 123 ms  ● Heracles 140 ms".
+// Each line's color and name with its mean, under a chart: "● Atlas 123 ms  ● Heracles 140 ms".
 @Composable
 internal fun ResponseLegend(spark: Spark) {
     if (!spark.Has) return
@@ -245,7 +245,7 @@ internal fun ResponseLegend(spark: Spark) {
     Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-// A chart line's class to its colour, as the page's stylesheet has them.
+// A chart line's class to its color, as the page's stylesheet has them.
 @Composable
 private fun lineColor(cls: String): Color = when (cls) {
     "l1" -> palette.Mauve
