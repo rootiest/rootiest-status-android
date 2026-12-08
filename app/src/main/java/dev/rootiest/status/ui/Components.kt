@@ -1,6 +1,9 @@
 package dev.rootiest.status.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
@@ -25,6 +28,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -36,7 +47,11 @@ import dev.rootiest.status.R
 import dev.rootiest.status.data.BackupLine
 import dev.rootiest.status.data.BarCell
 import dev.rootiest.status.data.CheckView
+import dev.rootiest.status.data.GmailTestLine
+import dev.rootiest.status.data.MailReportsLine
 import dev.rootiest.status.data.MailTestLine
+import dev.rootiest.status.data.ServiceView
+import dev.rootiest.status.data.Spark
 import dev.rootiest.status.data.TimeFormat
 import dev.rootiest.status.ui.theme.Mocha
 import dev.rootiest.status.ui.theme.palette
@@ -108,8 +123,8 @@ internal fun ServiceIcon(icon: String, state: String, behind: Color, size: Dp = 
 
 // One cell per day, oldest first, like the strip on the web page.
 @Composable
-internal fun UptimeBar(cells: List<BarCell>) {
-    Row(Modifier.fillMaxWidth().height(18.dp), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+internal fun UptimeBar(cells: List<BarCell>, height: Dp = 18.dp) {
+    Row(Modifier.fillMaxWidth().height(height), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
         cells.forEach { cell ->
             Box(
                 Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(2.dp))
@@ -126,6 +141,34 @@ internal fun BackupText(backup: BackupLine) = ReportText(backup.text(LocalTimeFo
 // A service's last mail test, coloured as the backup line: yellow when it failed or is overdue, grey when off or not run yet.
 @Composable
 internal fun MailTestText(test: MailTestLine) = ReportText(test.text(LocalTimeFormat.current, Instant.now()), test.Level)
+
+// A service's last Gmail test, colored as the mail test's line.
+@Composable
+internal fun GmailTestText(test: GmailTestLine) = ReportText(test.text(LocalTimeFormat.current, Instant.now()), test.Level)
+
+// The summary of the mail reports, and while it is yellow each reason why under it.
+@Composable
+internal fun MailReportsText(reports: MailReportsLine) {
+    ReportText(reports.text(LocalTimeFormat.current, Instant.now()), reports.Level)
+    reports.Warnings.forEach { ReportText("· $it", "warn") }
+}
+
+// Every line the page writes under a service, in its order: what it reports, its note, its sub-checks, then its backup and test lines.
+@Composable
+internal fun ServiceLines(service: ServiceView, note: Boolean = true) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    if (service.Detail.isNotEmpty()) Text(service.Detail, style = MaterialTheme.typography.bodySmall, color = muted)
+    if (note && service.Note.isNotEmpty()) Text(service.Note, style = MaterialTheme.typography.bodySmall, color = muted)
+    if (service.Checks.isNotEmpty()) ChecksText(service.Checks)
+    service.Backup?.let { BackupText(it) }
+    service.MailTest?.let { MailTestText(it) }
+    service.MailReports?.let { MailReportsText(it) }
+    service.GmailTest?.let { GmailTestText(it) }
+}
+
+// Whether ServiceLines writes anything for the service.
+internal val ServiceView.hasLines: Boolean
+    get() = Detail.isNotEmpty() || Note.isNotEmpty() || Checks.isNotEmpty() || Backup != null || MailTest != null || MailReports != null || GmailTest != null
 
 // A report line under a service (backup, mail test) in its level's colour.
 @Composable
@@ -158,3 +201,55 @@ internal fun ChecksText(checks: List<CheckView>) {
 
 // The Times setting, for every screen; App provides it.
 internal val LocalTimeFormat = staticCompositionLocalOf { TimeFormat() }
+
+// A response-time chart as the hub draws it, its lines in the page's colors: the span on its left and the mean of its lines on its
+// right, as the page shows them beside its chart. Nothing without data (Has is false for anyone but staff).
+@Composable
+internal fun ResponseChart(spark: Spark, modifier: Modifier = Modifier, height: Dp = 44.dp) {
+    if (!spark.Has) return
+    val paths = remember(spark) { spark.Paths.orEmpty().map { it.Class to PathParser().parsePathString(it.D).toPath() } }
+    val colors = paths.map { (cls, _) -> lineColor(cls) }
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text("24 h", style = MaterialTheme.typography.bodySmall, color = muted)
+        Spacer(Modifier.width(8.dp))
+        Canvas(Modifier.weight(1f).height(height).semantics { contentDescription = spark.Title }) {
+            val stroke = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            // the hub's 140 by 44 box stretched to the canvas; the stroke is drawn unscaled, so it keeps its width
+            val sx = size.width / Spark.WIDTH
+            val sy = size.height / Spark.HEIGHT
+            val matrix = Matrix().apply { scale(sx, sy) }
+            paths.forEachIndexed { i, (_, path) ->
+                drawPath(Path().apply { addPath(path); transform(matrix) }, colors[i], style = stroke)
+            }
+        }
+        spark.mean?.let {
+            Spacer(Modifier.width(8.dp))
+            Text(it, style = MaterialTheme.typography.bodySmall, color = muted)
+        }
+    }
+}
+
+// Each line's color and name with its mean, under a chart: "● Atlas 123 ms  ● Heracles 140 ms".
+@Composable
+internal fun ResponseLegend(spark: Spark) {
+    if (!spark.Has) return
+    val classes = spark.Paths.orEmpty().map { it.Class }
+    val line = buildAnnotatedString {
+        spark.means.forEachIndexed { i, (name, ms) ->
+            if (i > 0) append("   ")
+            withStyle(SpanStyle(color = lineColor(classes.getOrElse(i) { "l$i" }))) { append("● ") }
+            append("$name $ms ms")
+        }
+    }
+    Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+// A chart line's class to its color, as the page's stylesheet has them.
+@Composable
+private fun lineColor(cls: String): Color = when (cls) {
+    "l1" -> palette.Mauve
+    "l2" -> palette.Teal
+    "lhb" -> palette.Pink
+    else -> palette.Blue
+}

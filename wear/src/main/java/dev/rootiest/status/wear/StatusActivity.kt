@@ -27,6 +27,7 @@ import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.LocalTextStyle
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
@@ -37,6 +38,7 @@ import dev.rootiest.status.data.TimeFormat
 import dev.rootiest.status.data.TimeStyle
 import dev.rootiest.status.data.WatchShown
 import dev.rootiest.status.data.arranged
+import dev.rootiest.status.data.cards
 import dev.rootiest.status.data.isProblem
 import dev.rootiest.status.data.recentMessages
 import dev.rootiest.status.data.updatedAgo
@@ -98,8 +100,14 @@ internal fun StatusList(view: StatusView?, now: Instant, sourceNote: String? = n
             }
             shown?.Groups?.forEach { g ->
                 item { Section(g.Name) }
-                g.Services.forEach { s ->
-                    item { StatusRow(s.Name, s.shownState, s.isProblem, s.Planned) { onOpenService(g.Name, s.Name) } }
+                // a card's own service says the worst state in the card; its parts follow it, marked as inside it
+                g.cards().forEach { c ->
+                    val s = c.service
+                    val worse = c.worsePart
+                    item { StatusRow(s.Name, if (worse != null) c.stateText else s.shownState, c.isProblem, s.Planned, tone = c.shownState) { onOpenService(g.Name, s.Name) } }
+                    c.parts.forEach { p ->
+                        item { StatusRow("└ " + p.Name, p.shownState, p.isProblem, p.Planned, small = true) { onOpenService(g.Name, p.Name) } }
+                    }
                 }
             }
             messages.drop(1).takeIf { it.isNotEmpty() }?.let { earlier ->
@@ -137,8 +145,16 @@ internal fun Note(text: String, color: Color) {
 // A row as on the phone: a dot in its state's colour, the name, and the state when it is a problem. One with onClick is as tall
 // as a finger needs.
 @Composable
-private fun StatusRow(name: String, state: String, problem: Boolean, planned: Boolean, onClick: (() -> Unit)? = null) {
-    val tone = Color(levelColor(levelOf(state)))
+private fun StatusRow(
+    name: String,
+    state: String,
+    problem: Boolean,
+    planned: Boolean,
+    tone: String = state, // the state whose color the dot takes, when the text says another's
+    small: Boolean = false, // a service inside another's card
+    onClick: (() -> Unit)? = null,
+) {
+    val tone = Color(levelColor(levelOf(tone)))
     val row = if (onClick == null) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onClick)
     Box(row, contentAlignment = Alignment.Center) {
         Text(
@@ -148,6 +164,7 @@ private fun StatusRow(name: String, state: String, problem: Boolean, planned: Bo
                 if (problem) withStyle(SpanStyle(color = tone)) { append(if (planned) ": $state (planned)" else ": $state") }
             },
             textAlign = TextAlign.Center, // centred: a round screen is widest in the middle
+            style = if (small) MaterialTheme.typography.bodySmall else LocalTextStyle.current,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
         )
     }

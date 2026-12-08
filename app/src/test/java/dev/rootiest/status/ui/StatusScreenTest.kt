@@ -142,6 +142,26 @@ class StatusScreenTest {
         compose.onNodeWithText("Last mail test 4 h ago (failed: not delivered within 3 min)").assertIsDisplayed()
     }
 
+    // A part is drawn once, inside its card, which names it when it is worse off; tapping it opens the part, not the card.
+    @Test
+    fun partsShowInsideTheirCard() {
+        val ntfy = ServiceView(ID = "ntfy", Name = "Notifications", State = "up", Uptime = "99.99% over 60 days")
+        val mqtt = ServiceView(ID = "mqtt", PartOf = "ntfy", Name = "MQTT broker", State = "down", Note = "serves IoT traffic")
+        var opened: Pair<String, String>? = null
+        compose.setContent {
+            RootiestTheme(dark = true) {
+                StatusScreen(
+                    StatusUiState(view = StatusView(Now = public.Now, Level = "bad", Headline = "1 service down", Groups = listOf(GroupView("Messaging", listOf(ntfy, mqtt))))),
+                    ServiceListMode.All, onRefresh = {}, onOpenService = { g, s -> opened = g to s }, onSignIn = {}, onSignOut = {}, onOpenSettings = {},
+                )
+            }
+        }
+        compose.onNodeWithText("MQTT broker down").assertIsDisplayed() // the card's line, in place of its uptime
+        compose.onNodeWithText("serves IoT traffic").assertIsDisplayed()
+        compose.onNodeWithText("MQTT broker").performClick() // the part's own row: one node, so it is drawn once
+        assertEquals("Messaging" to "MQTT broker", opened)
+    }
+
     @Test
     fun failedRefreshKeepsTheListAndSaysWhy() {
         show(StatusUiState(view = public, error = "timeout"))

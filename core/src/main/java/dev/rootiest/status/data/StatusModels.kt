@@ -41,6 +41,7 @@ data class GroupView(
 
 @Serializable
 data class ServiceView(
+    val ID: String = "", // the catalog id; "" from older hubs
     val Name: String,
     val Host: String = "",
     val Direct: Boolean = false, // probed by TCP connect, not through the edge: Host is a name, not a link
@@ -55,6 +56,13 @@ data class ServiceView(
     val Health: String = "", // its containers' health checks: healthy, unhealthy, starting, or "" (none known)
     val Shown: String = "", // what the page's pill and dot say: State, or healthy/starting for one that answers; "" from older hubs
     val Icon: String = "", // its rootiest-icons icon by name ("rootiest-gitea"); "" from older hubs, shown as the plain logo
+    val Note: String = "", // the catalog's note ("serves IoT traffic")
+    // The ID of the service whose card shows this one inside it (Webmail in Mail's), sent only when the viewer sees that service too. The
+    // service still has its own place in its group; the list draws it only inside that card.
+    val PartOf: String = "",
+    val GmailTest: GmailTestLine? = null, // only for a service with a Gmail delivery test (Mail), and only for staff
+    val MailReports: MailReportsLine? = null, // only for a service that summarises DMARC and TLS reports (Mail), and only for staff
+    val Spark: Spark = Spark(), // its response time over the last 24 hours; drawn for staff only
 ) {
     // What to show for the service: the hub's Shown, or its State from a hub too old to send one.
     val shownState: String get() = Shown.ifEmpty { State }
@@ -105,6 +113,64 @@ data class MailTestLine(
     fun text(times: TimeFormat, now: Instant): String =
         if (At.isBlank() || Detail.isBlank()) Text else "Last mail test ${times.format(At, now)} ($Detail)"
 }
+
+// The line about a service's last Gmail test (rootiest-hub's GmailTestView), a message each way between the mail server and Gmail: "Last
+// Gmail test 2 h ago (to Gmail in 6 s · from Gmail in 9 s)". The hub also sends each leg's parts; the app shows the line.
+@Serializable
+data class GmailTestLine(
+    val Text: String,
+    val Level: String = "unknown", // ok, warn (a leg failed, landed in Spam, failed SPF/DKIM/DMARC, or the run is overdue), unknown
+    val At: String = "",
+    val Detail: String = "",
+) {
+    fun text(times: TimeFormat, now: Instant): String =
+        if (At.isBlank() || Detail.isBlank()) Text else "Last Gmail test ${times.format(At, now)} ($Detail)"
+}
+
+// The summary of the DMARC and TLS reports other mail servers sent about the domains (rootiest-hub's MailReportsView): "Mail reports 3 h ago
+// (DMARC 14 pass · TLS 4 ok)", and while it is yellow, why, one warning each.
+@Serializable
+data class MailReportsLine(
+    val Text: String,
+    val Level: String = "unknown", // ok, warn (a warning, or the run failed or is overdue), unknown (off or not run yet)
+    val At: String = "",
+    val Detail: String = "",
+    val Warnings: List<String> = emptyList(),
+) {
+    fun text(times: TimeFormat, now: Instant): String =
+        if (At.isBlank() || Detail.isBlank()) Text else "Mail reports ${times.format(At, now)} ($Detail)"
+}
+
+// A service's response-time chart as rootiest-hub draws it: one SVG path per line in a 140 by 44 box, covering the last 24 hours. Paths
+// are per edge server (Class l0, l1, ...), or one line for a service checked directly (l0) or by its server's heartbeat (lhb). Title lists
+// each line's mean: "Average response time, last 24 hours: Atlas 123 ms, Heracles 140 ms". Has is false (and Paths null) for anyone but
+// staff, or with no data.
+@Serializable
+data class Spark(
+    val Has: Boolean = false,
+    val Paths: List<SparkPath>? = null,
+    val Title: String = "",
+) {
+    // Each line's name and mean, read from Title, in the order of Paths.
+    val means: List<Pair<String, Int>>
+        get() = Title.substringAfter(": ", "").split(", ").mapNotNull { part ->
+            val m = MEAN.matchEntire(part.trim()) ?: return@mapNotNull null
+            m.groupValues[1] to m.groupValues[2].toInt()
+        }
+
+    // The figure the page writes beside the chart: the mean of the lines' means ("123 ms"), or null without any.
+    val mean: String?
+        get() = means.takeIf { it.isNotEmpty() }?.let { "${Math.round(it.sumOf { m -> m.second }.toDouble() / it.size)} ms" }
+
+    companion object {
+        const val WIDTH = 140f
+        const val HEIGHT = 44f
+        private val MEAN = Regex("""(.+) (\d+) ms""")
+    }
+}
+
+@Serializable
+data class SparkPath(val Class: String = "", val D: String = "")
 
 @Serializable
 data class BarCell(

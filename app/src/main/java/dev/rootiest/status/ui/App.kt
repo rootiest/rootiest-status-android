@@ -112,6 +112,7 @@ fun RootiestApp(vm: StatusViewModel, support: SupportViewModel) {
                     onMute = { vm.setMuted(key.name, it) },
                     onRefresh = vm::refresh,
                     onBack = { backStack.removeLastOrNull() },
+                    onOpenService = { backStack.add(ServiceDetail(key.group, it)) },
                 )
             }
             entry<Settings> {
