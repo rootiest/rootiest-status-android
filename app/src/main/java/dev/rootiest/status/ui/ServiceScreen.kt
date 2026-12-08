@@ -152,8 +152,13 @@ private fun Summary(service: ServiceView, cardService: ServiceView?, onOpenServi
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ServiceIcon(service.Icon, service.shownState, behind = palette.Mantle, size = 40.dp)
                 Spacer(Modifier.width(12.dp))
-                Text(service.shownState, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                if (service.Planned) Text("  (planned)", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(service.Name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.weight(1f))
+                Text(
+                    if (service.Planned) "planned downtime" else service.shownState,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (service.Planned) palette.Yellow else toneOf(service.shownState),
+                )
             }
             Text(service.Uptime, color = MaterialTheme.colorScheme.onSurfaceVariant)
             // a part says whose card it is shown in, and goes there
