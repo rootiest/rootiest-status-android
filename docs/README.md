@@ -57,7 +57,10 @@ The app shows the same snapshot as [status.rootiest.dev](https://status.rootiest
 - for staff, on the detail screen, the service's response-time chart over the last 24 hours as
   the hub draws it (`Spark`: one SVG path per edge server, blue then mauve, or one pink line timed
   by a server's heartbeat), with "24 h" on its left, the mean of its lines on its right, and each
-  line's mean under it; each part under **In this card** has its own small chart.
+  line's mean under it; each part under **In this card** has its own small chart. Under it, for
+  Mail, its tests' runs over the last week (`Runs`, rootiest-hub's `MiniChart`s: "Mail test",
+  "To Gmail", "From Gmail"), one peach line each with its span ("7 d") and its latest time, or
+  "no runs" when none succeeded in that time.
 
 **Messages** are what someone posted on the status page's Recent events list: the newest five
 of the last week that this viewer may read, with their severity and time, and for staff who
@@ -375,7 +378,7 @@ stale it fetches the public status itself (see **When the phone is away** below)
   backup, the mail test, Gmail test and mail reports only while they are yellow, address and recent changes. In the list a
   card's parts follow its row, marked "└", and the card's row says the worst state among them. A snapshot has to fit a 100 KB Data
   Layer item, so `WatchSnapshot.encode` leaves out the 90-day uptime bars, the response-time charts, the servers'
-  notes and vitals, and every event but the recent messages and the services' changes.
+  notes and vitals, the test charts, and every event but the recent messages and the services' changes.
 - **Installing**: the watch APK is `wear-rootiest-status-<version>.apk` on each release.
   Sideload it with adb over Wi-Fi: on the watch turn on Developer options (tap Build
   number seven times), then Wireless debugging; pair with
