@@ -183,6 +183,7 @@ private fun Summary(service: ServiceView, cardService: ServiceView?, onOpenServi
                     ResponseLegend(service.Spark)
                 }
             }
+            if (service.Runs.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { RunCharts(service.Runs) }
             UptimeBar(service.Bar)
         }
     }

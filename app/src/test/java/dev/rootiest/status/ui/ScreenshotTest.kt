@@ -27,6 +27,7 @@ import dev.rootiest.status.data.HostView
 import dev.rootiest.status.data.GmailTestLine
 import dev.rootiest.status.data.MailReportsLine
 import dev.rootiest.status.data.MailTestLine
+import dev.rootiest.status.data.MiniChart
 import dev.rootiest.status.data.Spark
 import dev.rootiest.status.data.SparkPath
 import dev.rootiest.status.data.NotifyAfter
@@ -152,6 +153,11 @@ class ScreenshotTest {
             ServiceView(
                 ID = "stalwart", Name = "Mail", Host = "mail.rootiest.dev", State = "up", Health = "unhealthy", Shown = "unhealthy", Uptime = "100.00% over 60 days",
                 Bar = public.Groups[0].Services[0].Bar, Icon = "rootiest-mail", Spark = spark,
+                Runs = listOf(
+                    MiniChart("Mail test", "7 d", "4 s", Spark(true, listOf(SparkPath("lrun", "M2.0 14.0L6.3 17.9L10.6 18.6L14.9 17.3L19.2 17.2L23.5 19.0L27.8 19.4L32.1 16.3L36.4 12.1L40.7 10.3L45.0 11.1L49.3 11.2L53.6 9.2L57.9 7.7L62.1 9.6L66.4 13.8L70.7 16.4L75.0 16.3L79.3 16.0L83.6 18.0L87.9 20.5L92.2 19.9L96.5 16.3L100.8 13.1L105.1 12.7L109.4 13.0L113.7 11.2L118.0 8.1")), "Mail test delivery time, last 7 days: 28 runs, latest 4 s, slowest 9 s")),
+                    MiniChart("To Gmail", "7 d", "6 s", Spark(true, listOf(SparkPath("lrun", "M2.0 18.9L6.3 19.4L10.6 17.0L14.9 15.1L19.2 15.4L23.5 15.6L27.8 12.9L32.1 8.7L36.4 6.8L40.7 8.3L45.0 10.2L49.3 9.9L53.6 9.1L57.9 11.0L62.1 15.2L66.4 18.3L70.7 17.9L75.0 16.2L79.3 16.4L83.6 17.7L87.9 17.0L92.2 13.1L96.5 9.2L100.8 8.5L105.1 9.8L109.4 9.7L113.7 7.9L118.0 7.5")), "Delivery time to Gmail, last 7 days: 28 runs, latest 6 s, slowest 12 s")),
+                    MiniChart("From Gmail", "7 d", "no runs", Spark(Title = "Delivery time from Gmail: no successful run in the last 7 days")),
+                ),
                 Backup = BackupLine("Last backup 1 h ago", "ok", "2026-11-28T12:27:20Z", "Prometheus → Backblaze, 15.3 MiB"),
                 MailTest = MailTestLine("Last mail test 4 h ago", "warn", "2026-11-28T09:06:54Z", "failed: not delivered within 3 min"),
                 MailReports = MailReportsLine("Mail reports 3 h ago", "warn", "2026-11-28T10:00:00Z", "DMARC 14 pass · TLS 4 ok", listOf("rootiest.org: 2 failed TLS sessions (certificate-expired 2)")),

@@ -92,11 +92,17 @@ class CardsTest {
             "GmailTest":{"Text":"Last Gmail test 2 h ago (to Gmail in 6 s · from Gmail in 9 s)","Level":"ok","At":"2026-12-07T20:00:00Z",
             "Detail":"to Gmail in 6 s · from Gmail in 9 s","State":"up","Out":{"Delivered":true,"DeliveredMS":6000},"In":{"Delivered":true}},
             "MailReports":{"Text":"Mail reports 3 h ago (DMARC 14 pass)","Level":"warn","Warnings":["rootiest.org: 2 failed TLS sessions"],
-            "Day":{"Messages":3,"Reports":3,"Domains":[]}}}"""
+            "Day":{"Messages":3,"Reports":3,"Domains":[]}},
+            "Runs":[{"Label":"Mail test","Window":"7 d","Value":"4 s","Spark":{"Has":true,"Paths":[{"Class":"lrun","D":"M2.0 20.0L118.0 4.0"}],
+            "Title":"Mail test delivery time, last 7 days: 2 runs, latest 4 s, slowest 4 s"}},
+            {"Label":"From Gmail","Window":"7 d","Value":"no runs","Spark":{"Has":false,"Paths":null,"Title":"Delivery time from Gmail: no successful run in the last 7 days"}}]}"""
         val s = Json { ignoreUnknownKeys = true }.decodeFromString<ServiceView>(json)
         assertEquals("stalwart", s.ID)
         assertEquals("to Gmail in 6 s · from Gmail in 9 s", s.GmailTest?.Detail)
         assertEquals(listOf("rootiest.org: 2 failed TLS sessions"), s.MailReports?.Warnings)
         assertFalse(s.Spark.Has)
+        assertEquals(listOf("Mail test" to "4 s", "From Gmail" to "no runs"), s.Runs.map { it.Label to it.Value })
+        assertEquals("lrun", s.Runs[0].Spark.Paths?.single()?.Class)
+        assertFalse(s.Runs[1].Spark.Has)
     }
 }

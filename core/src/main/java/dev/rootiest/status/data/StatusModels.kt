@@ -63,6 +63,7 @@ data class ServiceView(
     val GmailTest: GmailTestLine? = null, // only for a service with a Gmail delivery test (Mail), and only for staff
     val MailReports: MailReportsLine? = null, // only for a service that summarises DMARC and TLS reports (Mail), and only for staff
     val Spark: Spark = Spark(), // its response time over the last 24 hours; drawn for staff only
+    val Runs: List<MiniChart> = emptyList(), // its periodic tests' charts over the last week (Mail's mail and Gmail tests); staff only
 ) {
     // What to show for the service: the hub's Shown, or its State from a hub too old to send one.
     val shownState: String get() = Shown.ifEmpty { State }
@@ -166,6 +167,22 @@ data class Spark(
         const val WIDTH = 140f
         const val HEIGHT = 44f
         private val MEAN = Regex("""(.+) (\d+) ms""")
+    }
+}
+
+// One chart of a service's periodic test (rootiest-hub's MiniChart, in a service's Runs): its Label ("Mail test", "To Gmail", "From
+// Gmail"), the span it covers ("7 d"), its latest run's time ("4 s", or "no runs"), and its line, one point a run, in a 120 by 24 box
+// (Class lrun). Spark.Title says how many runs, the latest and the slowest; Has is false with no run in that time.
+@Serializable
+data class MiniChart(
+    val Label: String,
+    val Window: String = "",
+    val Value: String = "",
+    val Spark: Spark = Spark(),
+) {
+    companion object {
+        const val WIDTH = 120f
+        const val HEIGHT = 24f
     }
 }
 

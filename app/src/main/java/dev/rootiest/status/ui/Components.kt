@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -50,6 +51,7 @@ import dev.rootiest.status.data.CheckView
 import dev.rootiest.status.data.GmailTestLine
 import dev.rootiest.status.data.MailReportsLine
 import dev.rootiest.status.data.MailTestLine
+import dev.rootiest.status.data.MiniChart
 import dev.rootiest.status.data.ServiceView
 import dev.rootiest.status.data.Spark
 import dev.rootiest.status.data.TimeFormat
@@ -207,25 +209,60 @@ internal val LocalTimeFormat = staticCompositionLocalOf { TimeFormat() }
 @Composable
 internal fun ResponseChart(spark: Spark, modifier: Modifier = Modifier, height: Dp = 44.dp) {
     if (!spark.Has) return
-    val paths = remember(spark) { spark.Paths.orEmpty().map { it.Class to PathParser().parsePathString(it.D).toPath() } }
-    val colors = paths.map { (cls, _) -> lineColor(cls) }
+    ChartRow("24 h", spark.mean, modifier) { SparkCanvas(spark, Spark.WIDTH, Spark.HEIGHT, Modifier.weight(1f).height(height)) }
+}
+
+// The charts of a service's periodic tests over the last week, one line a run, as the page draws them beside its card's footer: each
+// test's name and span on the left, its latest time on the right ("no runs" without a chart when none succeeded in that time).
+@Composable
+internal fun RunCharts(runs: List<MiniChart>) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("24 h", style = MaterialTheme.typography.bodySmall, color = muted)
-        Spacer(Modifier.width(8.dp))
-        Canvas(Modifier.weight(1f).height(height).semantics { contentDescription = spark.Title }) {
-            val stroke = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-            // the hub's 140 by 44 box stretched to the canvas; the stroke is drawn unscaled, so it keeps its width
-            val sx = size.width / Spark.WIDTH
-            val sy = size.height / Spark.HEIGHT
-            val matrix = Matrix().apply { scale(sx, sy) }
-            paths.forEachIndexed { i, (_, path) ->
-                drawPath(Path().apply { addPath(path); transform(matrix) }, colors[i], style = stroke)
+    runs.forEach { run ->
+        ChartRow(null, run.Value) {
+            Text(
+                buildAnnotatedString {
+                    append(run.Label)
+                    withStyle(SpanStyle(color = muted)) { append(" ${run.Window}") }
+                },
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.width(112.dp),
+            )
+            if (run.Spark.Has) {
+                SparkCanvas(run.Spark, MiniChart.WIDTH, MiniChart.HEIGHT, Modifier.weight(1f).height(24.dp))
+            } else {
+                Spacer(Modifier.weight(1f))
             }
         }
-        spark.mean?.let {
+    }
+}
+
+// A chart's row: an optional note on its left, the chart, and its figure on its right.
+@Composable
+private fun ChartRow(left: String?, right: String?, modifier: Modifier = Modifier, chart: @Composable RowScope.() -> Unit) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (left != null) {
+            Text(left, style = MaterialTheme.typography.bodySmall, color = muted)
             Spacer(Modifier.width(8.dp))
-            Text(it, style = MaterialTheme.typography.bodySmall, color = muted)
+        }
+        chart()
+        if (right != null) {
+            Spacer(Modifier.width(8.dp))
+            Text(right, style = MaterialTheme.typography.bodySmall, color = muted)
+        }
+    }
+}
+
+// The hub's SVG paths, drawn in its w by h box stretched to the canvas. The stroke is drawn unscaled, so it keeps its width.
+@Composable
+private fun SparkCanvas(spark: Spark, w: Float, h: Float, modifier: Modifier) {
+    val paths = remember(spark) { spark.Paths.orEmpty().map { PathParser().parsePathString(it.D).toPath() } }
+    val colors = spark.Paths.orEmpty().map { lineColor(it.Class) }
+    Canvas(modifier.semantics { contentDescription = spark.Title }) {
+        val stroke = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val matrix = Matrix().apply { scale(size.width / w, size.height / h) }
+        paths.forEachIndexed { i, path ->
+            drawPath(Path().apply { addPath(path); transform(matrix) }, colors[i], style = stroke)
         }
     }
 }
@@ -251,5 +288,6 @@ private fun lineColor(cls: String): Color = when (cls) {
     "l1" -> palette.Mauve
     "l2" -> palette.Teal
     "lhb" -> palette.Pink
+    "lrun" -> palette.Peach // a test's runs
     else -> palette.Blue
 }
