@@ -160,7 +160,7 @@ private fun Summary(service: ServiceView, cardService: ServiceView?, onOpenServi
                     color = if (service.Planned) palette.Yellow else toneOf(service.shownState),
                 )
             }
-            Text(service.Uptime, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(service.uptimeLine.annotated(), color = MaterialTheme.colorScheme.onSurfaceVariant)
             // a part says whose card it is shown in, and goes there
             cardService?.let { card ->
                 Text(
@@ -206,7 +206,7 @@ private fun PartSummary(part: ServiceView, onClick: () -> Unit) {
                 Spacer(Modifier.weight(1f))
                 Text(if (part.Planned) "planned downtime" else part.shownState, color = if (part.Planned) palette.Yellow else toneOf(part.shownState))
             }
-            if (part.Uptime.isNotEmpty()) Text(part.Uptime, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (part.Uptime.isNotEmpty()) Text(part.uptimeLine.annotated(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (part.hasLines) Column { ServiceLines(part) }
             ResponseChart(part.Spark, height = 24.dp)
             UptimeBar(part.Bar, height = 8.dp)

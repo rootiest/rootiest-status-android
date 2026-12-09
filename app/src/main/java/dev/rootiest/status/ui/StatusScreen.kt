@@ -389,7 +389,7 @@ private fun ServiceRow(card: ServiceCard, onOpen: (String) -> Unit) {
             if (worse != null) {
                 Text(card.stateText, style = MaterialTheme.typography.bodySmall, color = toneOf(worse.shownState))
             } else {
-                Text(service.Uptime, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(service.uptimeLine.annotated(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         ServiceLines(service)
@@ -420,7 +420,7 @@ private fun PartRow(part: ServiceView, cardIcon: String, onClick: () -> Unit) {
                 color = if (part.Planned) palette.Yellow else toneOf(part.shownState),
             )
         }
-        if (part.Uptime.isNotEmpty()) Text(part.Uptime, style = MaterialTheme.typography.bodySmall, color = muted)
+        if (part.Uptime.isNotEmpty()) Text(part.uptimeLine.annotated(), style = MaterialTheme.typography.bodySmall, color = muted)
         ServiceLines(part)
         Spacer(Modifier.height(4.dp))
         UptimeBar(part.Bar, height = 8.dp)

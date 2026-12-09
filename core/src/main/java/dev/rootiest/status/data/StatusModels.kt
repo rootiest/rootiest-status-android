@@ -54,6 +54,7 @@ data class ServiceView(
     val Direct: Boolean = false, // probed by TCP connect, not through the edge: Host is a name, not a link
     val State: String, // up, down, standby, unhealthy (answers, but a health check fails)
     val Uptime: String = "",
+    val UptimeRich: List<Span> = emptyList(), // Uptime with its percentage marked Strong ("99.750%"); empty from older hubs
     val Bar: List<BarCell> = emptyList(),
     val Detail: String = "",
     val Planned: Boolean = false,
@@ -72,6 +73,10 @@ data class ServiceView(
     val Spark: Spark = Spark(), // its response time over the last 24 hours; drawn for staff only
     val Runs: List<MiniChart> = emptyList(), // its periodic tests' charts over the last week (Mail's mail and Gmail tests); staff only
 ) {
+    // the uptime line, its percentage marked for bold when the hub marked it
+    val uptimeLine: List<Span>
+        get() = UptimeRich.ifEmpty { listOf(Span(Uptime)) }
+
     // What to show for the service: the hub's Shown, or its State from a hub too old to send one.
     val shownState: String get() = Shown.ifEmpty { State }
 
