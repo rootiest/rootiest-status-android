@@ -54,6 +54,20 @@ class StatusApiTest {
     }
 
     @Test
+    fun parsesAServersInternetLines() {
+        // as rootiest-hub's HostView encodes them since #202; staff get NetDetail too
+        val view = api.parse(
+            """{"Now":"x","Level":"ok","Headline":"h","Hosts":[""" +
+                """{"Name":"Talos","State":"healthy","Net":"internet 6.2 ms · ↓822 ↑380 Mbit/s","NetDetail":"public IP 203.0.113.7 since 9 Dec 13:29 UTC"},""" +
+                """{"Name":"Atlas","State":"healthy"}],"Groups":[]}""",
+        )
+        val (talos, atlas) = view.Hosts!!
+        assertEquals("internet 6.2 ms · ↓822 ↑380 Mbit/s", talos.Net)
+        assertEquals("public IP 203.0.113.7 since 9 Dec 13:29 UTC", talos.NetDetail)
+        assertEquals("", atlas.Net) // an older hub, or no report
+    }
+
+    @Test
     fun parsesTheBackupLine() {
         // as rootiest-hub's BackupView encodes it; the live answer has none while no report is published
         val view = api.parse(

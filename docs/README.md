@@ -14,7 +14,7 @@ The app shows the same snapshot as [status.rootiest.dev](https://status.rootiest
 
 - a headline card in the overall level's colour, centred and fixed above the list (green ok, yellow warn, red bad), with
   "Failover active" while traffic is served by the standby edge;
-- the Servers section (state, vitals, note per host), only when the API includes it:
+- the Servers section (state, vitals, internet line, note per host; for staff also the public IP and boot time), only when the API includes it:
   after signing in, for staff and the groups the catalog lets see servers. A server's
   location code ("MO", the hub's `Location`) is underlined with dots, and a tap shows
   where it is (`Place`: "St. Louis, Missouri (Central US)", or the state's name) in a
@@ -378,7 +378,7 @@ stale it fetches the public status itself (see **When the phone is away** below)
   backup, the mail test, Gmail test and mail reports only while they are yellow, address and recent changes. In the list a
   card's parts follow its row, marked "└", and the card's row says the worst state among them. A snapshot has to fit a 100 KB Data
   Layer item, so `WatchSnapshot.encode` leaves out the 90-day uptime bars, the response-time charts, the servers'
-  notes and vitals, the test charts, and every event but the recent messages and the services' changes.
+  notes, vitals and internet lines, the test charts, and every event but the recent messages and the services' changes.
 - **Installing**: the watch APK is `wear-rootiest-status-<version>.apk` on each release.
   Sideload it with adb over Wi-Fi: on the watch turn on Developer options (tap Build
   number seven times), then Wireless debugging; pair with

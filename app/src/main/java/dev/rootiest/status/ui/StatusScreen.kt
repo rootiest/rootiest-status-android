@@ -309,6 +309,8 @@ private fun HostRow(host: HostView) {
                 Text(host.State, color = toneOf(host.State))
             }
             if (host.Vitals.isNotEmpty()) Text(host.Vitals, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (host.Net.isNotEmpty()) Text(host.Net, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (host.NetDetail.isNotEmpty()) Text(host.NetDetail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             HostNote(host)
         }
     }
