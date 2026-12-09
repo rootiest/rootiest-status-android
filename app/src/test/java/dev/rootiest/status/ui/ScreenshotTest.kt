@@ -162,7 +162,8 @@ class ScreenshotTest {
         "Messaging",
         listOf(
             ServiceView(
-                ID = "stalwart", Name = "Mail", Host = "mail.rootiest.dev", State = "up", Health = "unhealthy", Shown = "unhealthy", Uptime = "100.00% over 60 days",
+                ID = "stalwart", Name = "Mail", Host = "mail.rootiest.dev", State = "up", Health = "unhealthy", Shown = "unhealthy", Uptime = "100.000% over 60 days",
+                UptimeRich = listOf(Span("100.000%", Strong = true), Span(" over 60 days")), // a current hub: the figure in bold
                 Bar = public.Groups[0].Services[0].Bar, Icon = "rootiest-mail", Spark = spark,
                 Runs = listOf(
                     MiniChart("Mail test", "7 d", "4 s", Spark(true, listOf(SparkPath("lrun", "M2.0 14.0L6.3 17.9L10.6 18.6L14.9 17.3L19.2 17.2L23.5 19.0L27.8 19.4L32.1 16.3L36.4 12.1L40.7 10.3L45.0 11.1L49.3 11.2L53.6 9.2L57.9 7.7L62.1 9.6L66.4 13.8L70.7 16.4L75.0 16.3L79.3 16.0L83.6 18.0L87.9 20.5L92.2 19.9L96.5 16.3L100.8 13.1L105.1 12.7L109.4 13.0L113.7 11.2L118.0 8.1")), "Mail test delivery time, last 7 days: 28 runs, latest 4 s, slowest 9 s")),
@@ -182,7 +183,8 @@ class ScreenshotTest {
                 Checks = listOf(CheckView("SMTP", "up"), CheckView("IMAP", "down", "TLS: certificate expired on 2026-11-27")),
             ),
             ServiceView(
-                ID = "bulwark", PartOf = "stalwart", Name = "Webmail", Host = "webmail.rootiest.dev", State = "up", Health = "healthy", Shown = "healthy", Uptime = "99.86% over 60 days",
+                ID = "bulwark", PartOf = "stalwart", Name = "Webmail", Host = "webmail.rootiest.dev", State = "up", Health = "healthy", Shown = "healthy", Uptime = "99.860% over 60 days",
+                UptimeRich = listOf(Span("99.860%", Strong = true), Span(" over 60 days")),
                 Bar = public.Groups[0].Services[0].Bar, Icon = "rootiest-mail",
                 Spark = spark.copy(Paths = listOf(SparkPath("l0", "M2.0 43.6L4.9 43.1L7.8 39.1L10.7 40.9L13.6 43.3L16.5 38.5L19.4 33.9L22.3 35.8L25.1 35.7L28.0 29.8L30.9 28.2L33.8 32.3L36.7 31.9L39.6 28.4L42.5 31.6L45.4 37.3L48.3 36.5L51.2 35.2L54.1 40.5L57.0 44.1L59.9 40.6L62.8 39.4L65.7 43.3L68.6 42.1L71.4 36.0L74.3 35.2L77.2 37.4L80.1 33.4L83.0 28.3L85.9 30.4L88.8 33.0L91.7 29.5L94.6 28.6L97.5 34.4L100.4 36.9L103.3 34.4L106.2 36.7L109.1 42.8L112.0 42.4L114.9 39.0L117.7 41.5L120.6 44.2L123.5 39.5L126.4 35.3L129.3 37.4L132.2 36.9L135.1 30.6L138.0 29.0")), Title = "Average response time, last 24 hours: Atlas 96 ms"),
                 Backup = BackupLine("Last backup 1 h ago", "ok", "2026-11-28T12:27:20Z", "Prometheus → Backblaze, 3.7 MiB"),
