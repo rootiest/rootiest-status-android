@@ -24,6 +24,7 @@ import dev.rootiest.status.data.ClockHours
 import dev.rootiest.status.data.Event
 import dev.rootiest.status.data.GroupView
 import dev.rootiest.status.data.HostView
+import dev.rootiest.status.data.Span
 import dev.rootiest.status.data.GmailTestLine
 import dev.rootiest.status.data.MailReportsLine
 import dev.rootiest.status.data.MailTestLine
@@ -69,7 +70,17 @@ class ScreenshotTest {
         Level = "bad",
         Headline = "1 service down",
         Hosts = listOf(
-            HostView("Atlas", "healthy", Note = "VA", Vitals = "load 0.4 · mem 38%", Location = "VA", Place = "Ashburn, Virginia (Eastern US)"),
+            // a current hub: the figures marked for bold, and the staff lines (IP, then boot time) one each
+            HostView(
+                "Atlas", "healthy", Note = "VA", Vitals = "memory 38% free · disk 79% used", Location = "VA", Place = "Ashburn, Virginia (Eastern US)",
+                VitalsRich = listOf(Span("memory "), Span("38% free", Strong = true), Span(" · disk "), Span("79% used", Strong = true)),
+                NetRich = listOf(Span("internet "), Span("1.5 ms", Strong = true), Span(" · "), Span("↓791 ↑340 Mbit/s", Strong = true)),
+                NetDetailRich = listOf(
+                    listOf(Span("IP "), Span("203.0.113.7", Strong = true), Span(" since "), Span("9 Dec 14:58 UTC", Strong = true)),
+                    listOf(Span("booted "), Span("18 Nov 08:04 UTC", Strong = true)),
+                ),
+            ),
+            // an older hub: plain lines
             HostView("Heracles", "degraded", Note = "NY · disk 91%", Location = "NY", Place = "Buffalo, New York (Eastern US)"),
         ),
         Groups = public.Groups.map { g ->
@@ -158,8 +169,14 @@ class ScreenshotTest {
                     MiniChart("To Gmail", "7 d", "6 s", Spark(true, listOf(SparkPath("lrun", "M2.0 18.9L6.3 19.4L10.6 17.0L14.9 15.1L19.2 15.4L23.5 15.6L27.8 12.9L32.1 8.7L36.4 6.8L40.7 8.3L45.0 10.2L49.3 9.9L53.6 9.1L57.9 11.0L62.1 15.2L66.4 18.3L70.7 17.9L75.0 16.2L79.3 16.4L83.6 17.7L87.9 17.0L92.2 13.1L96.5 9.2L100.8 8.5L105.1 9.8L109.4 9.7L113.7 7.9L118.0 7.5")), "Delivery time to Gmail, last 7 days: 28 runs, latest 6 s, slowest 12 s")),
                     MiniChart("From Gmail", "7 d", "no runs", Spark(Title = "Delivery time from Gmail: no successful run in the last 7 days")),
                 ),
-                Backup = BackupLine("Last backup 1 h ago", "ok", "2026-11-28T12:27:20Z", "Prometheus → Backblaze, 15.3 MiB"),
-                MailTest = MailTestLine("Last mail test 4 h ago", "warn", "2026-11-28T09:06:54Z", "failed: not delivered within 3 min"),
+                Backup = BackupLine(
+                    "Last backup 1 h ago", "ok", "2026-11-28T12:27:20Z", "Prometheus → Backblaze, 15.3 MiB",
+                    DetailRich = listOf(Span("Prometheus → Backblaze, "), Span("15.3 MiB", Strong = true)),
+                ),
+                MailTest = MailTestLine(
+                    "Last mail test 4 h ago", "warn", "2026-11-28T09:06:54Z", "failed: not delivered within 3 min",
+                    DetailRich = listOf(Span("failed", Strong = true), Span(": not delivered within 3 min")),
+                ),
                 MailReports = MailReportsLine("Mail reports 3 h ago", "warn", "2026-11-28T10:00:00Z", "DMARC 14 pass · TLS 4 ok", listOf("rootiest.org: 2 failed TLS sessions (certificate-expired 2)")),
                 GmailTest = GmailTestLine("Last Gmail test 2 h ago", "ok", "2026-11-28T11:00:00Z", "to Gmail in 6 s · from Gmail in 9 s"),
                 Checks = listOf(CheckView("SMTP", "up"), CheckView("IMAP", "down", "TLS: certificate expired on 2026-11-27")),

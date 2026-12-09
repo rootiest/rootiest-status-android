@@ -38,8 +38,10 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -51,6 +53,7 @@ import dev.rootiest.status.data.CheckView
 import dev.rootiest.status.data.GmailTestLine
 import dev.rootiest.status.data.MailReportsLine
 import dev.rootiest.status.data.MailTestLine
+import dev.rootiest.status.data.Span
 import dev.rootiest.status.data.MiniChart
 import dev.rootiest.status.data.ServiceView
 import dev.rootiest.status.data.Spark
@@ -138,21 +141,21 @@ internal fun UptimeBar(cells: List<BarCell>, height: Dp = 18.dp) {
 
 // A service's last backup, as the page shows it: yellow when older than the hub allows, grey when unknown.
 @Composable
-internal fun BackupText(backup: BackupLine) = ReportText(backup.text(LocalTimeFormat.current, Instant.now()), backup.Level)
+internal fun BackupText(backup: BackupLine) = ReportText(backup.rich(LocalTimeFormat.current, Instant.now()).annotated(), backup.Level)
 
 // A service's last mail test, coloured as the backup line: yellow when it failed or is overdue, grey when off or not run yet.
 @Composable
-internal fun MailTestText(test: MailTestLine) = ReportText(test.text(LocalTimeFormat.current, Instant.now()), test.Level)
+internal fun MailTestText(test: MailTestLine) = ReportText(test.rich(LocalTimeFormat.current, Instant.now()).annotated(), test.Level)
 
 // A service's last Gmail test, colored as the mail test's line.
 @Composable
-internal fun GmailTestText(test: GmailTestLine) = ReportText(test.text(LocalTimeFormat.current, Instant.now()), test.Level)
+internal fun GmailTestText(test: GmailTestLine) = ReportText(test.rich(LocalTimeFormat.current, Instant.now()).annotated(), test.Level)
 
 // The summary of the mail reports, and while it is yellow each reason why under it.
 @Composable
 internal fun MailReportsText(reports: MailReportsLine) {
-    ReportText(reports.text(LocalTimeFormat.current, Instant.now()), reports.Level)
-    reports.Warnings.forEach { ReportText("· $it", "warn") }
+    ReportText(reports.rich(LocalTimeFormat.current, Instant.now()).annotated(), reports.Level)
+    reports.Warnings.forEach { ReportText(AnnotatedString("· $it"), "warn") }
 }
 
 // Every line the page writes under a service, in its order: what it reports, its note, its sub-checks, then its backup and test lines.
@@ -174,13 +177,18 @@ internal val ServiceView.hasLines: Boolean
 
 // A report line under a service (backup, mail test) in its level's colour.
 @Composable
-private fun ReportText(text: String, level: String) {
+private fun ReportText(text: AnnotatedString, level: String) {
     val color = when (level) {
         "ok" -> MaterialTheme.colorScheme.onSurfaceVariant
         "warn" -> palette.Yellow
         else -> palette.Overlay0
     }
     Text(text, style = MaterialTheme.typography.bodySmall, color = color)
+}
+
+// A line from the hub with its figures in bold, as the page sets them.
+internal fun List<Span>.annotated(): AnnotatedString = buildAnnotatedString {
+    forEach { if (it.Strong) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(it.Text) } else append(it.Text) }
 }
 
 // A service's sub-checks on one line, as the page shows them: "SMTP submission up · IMAP up", each state in its colour, and why a

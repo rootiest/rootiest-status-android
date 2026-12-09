@@ -29,6 +29,11 @@ data class HostView(
     val Location: String = "", // where it is, as a code ("MO"); "" from older hubs
     val Place: String = "", // the location in full ("St. Louis, Missouri (Central US)", or the state's name); "" from older hubs
     val Icon: String = "", // its rootiest-icons icon by name ("rootiest-server-atlas"); "" from older hubs, shown as the plain logo
+    // Vitals and Net with their figures marked Strong, and NetDetail as its lines (the IP, then the boot time), each marked the same way;
+    // empty from older hubs, which send only the plain lines
+    val VitalsRich: List<Span> = emptyList(),
+    val NetRich: List<Span> = emptyList(),
+    val NetDetailRich: List<List<Span>> = emptyList(),
 ) {
     // Note without the location at its start, for the line that shows the location as a tap target.
     val noteRest: String
@@ -97,10 +102,16 @@ data class BackupLine(
     val Level: String = "unknown", // ok, warn (older than the hub allows), unknown (no report)
     val At: String = "",
     val Detail: String = "",
+    val TextRich: List<Span> = emptyList(), // Text and Detail with their figures marked Strong; empty from older hubs
+    val DetailRich: List<Span> = emptyList(),
 ) {
     // The line with the time written by Settings > Times; the hub's own text when it sent no parts.
     fun text(times: TimeFormat, now: Instant): String =
         if (At.isBlank() || Detail.isBlank()) Text else "Last backup ${times.format(At, now)} ($Detail)"
+
+    // The same line with its figures marked for bold: the time, and the detail's own figures.
+    fun rich(times: TimeFormat, now: Instant): List<Span> =
+        if (At.isBlank() || Detail.isBlank()) TextRich.ifEmpty { listOf(Span(Text)) } else reportLine("Last backup ", times.format(At, now), DetailRich.ifEmpty { listOf(Span(Detail)) })
 }
 
 // The line about a service's last end-to-end mail test, the same shape as BackupLine (rootiest-hub's MailTestView): "Last mail test 4 h
@@ -111,10 +122,16 @@ data class MailTestLine(
     val Level: String = "unknown", // ok, warn (failed, or older than the hub allows), unknown (off or not run yet)
     val At: String = "",
     val Detail: String = "",
+    val TextRich: List<Span> = emptyList(), // Text and Detail with their figures marked Strong; empty from older hubs
+    val DetailRich: List<Span> = emptyList(),
 ) {
     // The line with the time written by Settings > Times; the hub's own text when it sent no parts.
     fun text(times: TimeFormat, now: Instant): String =
         if (At.isBlank() || Detail.isBlank()) Text else "Last mail test ${times.format(At, now)} ($Detail)"
+
+    // The same line with its figures marked for bold: the time, and the detail's own figures.
+    fun rich(times: TimeFormat, now: Instant): List<Span> =
+        if (At.isBlank() || Detail.isBlank()) TextRich.ifEmpty { listOf(Span(Text)) } else reportLine("Last mail test ", times.format(At, now), DetailRich.ifEmpty { listOf(Span(Detail)) })
 }
 
 // The line about a service's last Gmail test (rootiest-hub's GmailTestView), a message each way between the mail server and Gmail: "Last
@@ -125,9 +142,15 @@ data class GmailTestLine(
     val Level: String = "unknown", // ok, warn (a leg failed, landed in Spam, failed SPF/DKIM/DMARC, or the run is overdue), unknown
     val At: String = "",
     val Detail: String = "",
+    val TextRich: List<Span> = emptyList(), // Text and Detail with their figures marked Strong; empty from older hubs
+    val DetailRich: List<Span> = emptyList(),
 ) {
     fun text(times: TimeFormat, now: Instant): String =
         if (At.isBlank() || Detail.isBlank()) Text else "Last Gmail test ${times.format(At, now)} ($Detail)"
+
+    // The same line with its figures marked for bold: the time, and the detail's own figures.
+    fun rich(times: TimeFormat, now: Instant): List<Span> =
+        if (At.isBlank() || Detail.isBlank()) TextRich.ifEmpty { listOf(Span(Text)) } else reportLine("Last Gmail test ", times.format(At, now), DetailRich.ifEmpty { listOf(Span(Detail)) })
 }
 
 // The summary of the DMARC and TLS reports other mail servers sent about the domains (rootiest-hub's MailReportsView): "Mail reports 3 h ago
@@ -139,9 +162,15 @@ data class MailReportsLine(
     val At: String = "",
     val Detail: String = "",
     val Warnings: List<String> = emptyList(),
+    val TextRich: List<Span> = emptyList(), // Text and Detail with their figures marked Strong; empty from older hubs
+    val DetailRich: List<Span> = emptyList(),
 ) {
     fun text(times: TimeFormat, now: Instant): String =
         if (At.isBlank() || Detail.isBlank()) Text else "Mail reports ${times.format(At, now)} ($Detail)"
+
+    // The same line with its figures marked for bold: the time, and the detail's own figures.
+    fun rich(times: TimeFormat, now: Instant): List<Span> =
+        if (At.isBlank() || Detail.isBlank()) TextRich.ifEmpty { listOf(Span(Text)) } else reportLine("Mail reports ", times.format(At, now), DetailRich.ifEmpty { listOf(Span(Detail)) })
 }
 
 // A service's response-time chart as rootiest-hub draws it: one SVG path per line in a 140 by 44 box, covering the last 24 hours. Paths
@@ -211,3 +240,15 @@ data class Event(
     val Audience: List<String> = emptyList(), // who a message is for; sent only to staff
     val Notify: Boolean = false, // a message posted to be notified
 )
+
+// A piece of a line from the hub (rootiest-hub's Span). Strong marks a figure ("57% free", "6.9 ms", "2.2 MiB"), which the app sets in
+// bold so it stands out from its label, as the page does.
+@Serializable
+data class Span(val Text: String, val Strong: Boolean = false)
+
+// A report's line: what it is, when it ran (Strong), and what it found in brackets ("Last backup 3 h ago (Atlas → Hestia, 2.2 MiB)").
+internal fun reportLine(what: String, time: String, detail: List<Span>): List<Span> =
+    listOf(Span(what), Span(time, Strong = true), Span(" (")) + detail + Span(")")
+
+// The line as plain text.
+fun List<Span>.plain(): String = joinToString("") { it.Text }

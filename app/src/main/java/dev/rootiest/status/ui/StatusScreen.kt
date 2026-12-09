@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -62,6 +63,7 @@ import dev.rootiest.status.data.ServiceCard
 import dev.rootiest.status.data.cards
 import dev.rootiest.status.data.Event
 import dev.rootiest.status.data.HostView
+import dev.rootiest.status.data.Span
 import dev.rootiest.status.data.recentMessages
 import dev.rootiest.status.data.ServiceView
 import dev.rootiest.status.data.ServiceListMode
@@ -308,12 +310,20 @@ private fun HostRow(host: HostView) {
                 // in its dot's color, as the status page colors it
                 Text(host.State, color = toneOf(host.State))
             }
-            if (host.Vitals.isNotEmpty()) Text(host.Vitals, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (host.Net.isNotEmpty()) Text(host.Net, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (host.NetDetail.isNotEmpty()) Text(host.NetDetail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // its vitals, internet line and (staff) IP and boot time, figures in bold; an older hub sends them only as plain lines
+            HostLine(host.VitalsRich, host.Vitals)
+            HostLine(host.NetRich, host.Net)
+            if (host.NetDetailRich.isNotEmpty()) host.NetDetailRich.forEach { HostLine(it, "") } else HostLine(emptyList(), host.NetDetail)
             HostNote(host)
         }
     }
+}
+
+// One of the lines under a server: rich when the hub marked its figures, else the plain line; nothing when both are empty.
+@Composable
+private fun HostLine(rich: List<Span>, plain: String) {
+    val text = if (rich.isNotEmpty()) rich.annotated() else AnnotatedString(plain)
+    if (text.isNotEmpty()) Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 // The server's note. Its location ("MO") is a tap target whose tooltip says where it is, as on the status page; a hub too old to
@@ -338,6 +348,7 @@ private fun HostNote(host: HostView) {
             Text(
                 host.Location,
                 style = style,
+                fontWeight = FontWeight.Bold, // as the page sets it
                 modifier = Modifier
                     .clip(RoundedCornerShape(4.dp))
                     .clickable(onClickLabel = "Show where it is") { scope.launch { tip.show() } }

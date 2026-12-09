@@ -92,6 +92,29 @@ class StatusApiTest {
     }
 
     @Test
+    fun keepsTheFiguresTheHubMarks() {
+        // as rootiest-hub sends them: each server line, and a report line's text and detail, as spans with the figures Strong
+        val view = api.parse(
+            """{"Now":"x","Level":"ok","Headline":"h","Hosts":[{"Name":"Talos","State":"healthy","Vitals":"memory 57% free",""" +
+                """"VitalsRich":[{"Text":"memory "},{"Text":"57% free","Strong":true}],""" +
+                """"NetDetailRich":[[{"Text":"IP "},{"Text":"216.49.130.48","Strong":true}],[{"Text":"booted "},{"Text":"13 Nov 16:10 UTC","Strong":true}]]}],""" +
+                """"Groups":[{"Name":"G","Services":[{"Name":"Notes","State":"up","Backup":{"Text":"Last backup 3 h ago (a → b, 2.2 MiB)","Level":"ok",""" +
+                """"At":"2026-11-02T13:05:00Z","Detail":"a → b, 2.2 MiB","DetailRich":[{"Text":"a → b, "},{"Text":"2.2 MiB","Strong":true}]}}]}]}""",
+        )
+        val host = view.Hosts!![0]
+        assertEquals(listOf(Span("memory "), Span("57% free", Strong = true)), host.VitalsRich)
+        assertEquals(listOf("IP 216.49.130.48", "booted 13 Nov 16:10 UTC"), host.NetDetailRich.map { it.plain() })
+        val now = java.time.Instant.parse("2026-11-02T16:05:00Z")
+        val utc24 = TimeFormat(utc = true, hours = ClockHours.H24, date = DateStyle.Iso)
+        val line = view.Groups[0].Services[0].Backup!!.rich(utc24, now)
+        // the time the app writes is a figure too, and the line reads as text() does
+        assertEquals(listOf(Span("Last backup "), Span("2026-11-02 13:05 UTC", Strong = true), Span(" ("), Span("a → b, "), Span("2.2 MiB", Strong = true), Span(")")), line)
+        assertEquals(view.Groups[0].Services[0].Backup!!.text(utc24, now), line.plain())
+        // an older hub: the plain text, one span
+        assertEquals(listOf(Span("Last backup 3 h ago (x)")), BackupLine("Last backup 3 h ago (x)", "ok").rich(utc24, now))
+    }
+
+    @Test
     fun parsesTheMailTestAndChecks() {
         // as rootiest-hub's MailTestView and CheckView encode them since #176; staff only, so the live signed-out answer has neither
         val view = api.parse(
