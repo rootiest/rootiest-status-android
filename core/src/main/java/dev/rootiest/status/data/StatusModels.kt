@@ -23,6 +23,8 @@ data class HostView(
     val State: String,
     val Note: String = "", // its location first, then the rest: "MO · hosts Gitea and Mattermost"
     val Vitals: String = "",
+    val Net: String = "", // its link to the internet now ("internet 6.2 ms · ↓822 ↑380 Mbit/s"); "" when unknown or from older hubs
+    val NetDetail: String = "", // staff only: its public IP and boot time, or when and from which IP a quiet server last reported
     val Planned: Boolean = false,
     val Location: String = "", // where it is, as a code ("MO"); "" from older hubs
     val Place: String = "", // the location in full ("St. Louis, Missouri (Central US)", or the state's name); "" from older hubs

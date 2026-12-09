@@ -7,7 +7,7 @@ import kotlinx.serialization.json.Json
 // How the phone app hands each snapshot to the watch app: one Wearable Data Layer item at PATH holding the snapshot as JSON
 // under KEY. The phone replaces it after each good fetch; the watch saves it in its own StatusCache and redraws its tile.
 // A Data Layer item holds at most 100 KB and a signed-in snapshot is larger (mostly each service's 90-day uptime bar), so only
-// what the watch shows is sent: no bars, no response-time or test charts, no server notes or vitals, and of the events only the recent messages and the services' changes.
+// what the watch shows is sent: no bars, no response-time or test charts, no server notes, vitals or network lines, and of the events only the recent messages and the services' changes.
 object WatchSnapshot {
     const val PATH = "/status"
     const val KEY = "view"
@@ -19,7 +19,7 @@ object WatchSnapshot {
         val messages = recentMessages().toSet()
         return copy(
             Events = Events?.filter { it in messages || it.Kind == "service" },
-            Hosts = Hosts?.map { it.copy(Note = "", Vitals = "") },
+            Hosts = Hosts?.map { it.copy(Note = "", Vitals = "", Net = "", NetDetail = "") },
             Groups = Groups.map { g -> g.copy(Services = g.Services.map { it.copy(Bar = emptyList(), Spark = Spark(), Runs = emptyList()) }) },
         )
     }

@@ -92,6 +92,13 @@ class WatchTest {
     }
 
     @Test
+    fun theSnapshotLeavesOutTheServersNetworkLines() {
+        val v = view.copy(Hosts = listOf(HostView("Talos", "healthy", Vitals = "memory 56% free", Net = "internet 6 ms", NetDetail = "public IP 203.0.113.7")))
+        val host = WatchSnapshot.decode(WatchSnapshot.encode(v))!!.Hosts!!.single()
+        assertEquals(listOf("", "", ""), listOf(host.Vitals, host.Net, host.NetDetail))
+    }
+
+    @Test
     fun theSnapshotSaysHowOldItIs() {
         val v = view.copy(Now = "2026-11-09T12:00:00Z")
         assertEquals("Updated just now", v.updatedAgo(Instant.parse("2026-11-09T12:00:30Z")))
