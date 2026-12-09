@@ -14,9 +14,11 @@ The app shows the same snapshot as [status.rootiest.dev](https://status.rootiest
 
 - a headline card in the overall level's colour, centred and fixed above the list (green ok, yellow warn, red bad), with
   "Failover active" while traffic is served by the standby edge;
-- the Servers section (state, vitals, internet line, note per host; for staff also the public IP and boot time), only when the API includes it:
-  after signing in, for staff and the groups the catalog lets see servers. A server's
-  location code ("MO", the hub's `Location`) is underlined with dots, and a tap shows
+- the Servers section (state, vitals, internet line, note per host; for staff also the public IP and, on a line of its own, the boot time),
+  only when the API includes it: after signing in, for staff and the groups the catalog lets see servers. The lines' figures are in bold
+  ("memory **57% free**", "internet **6.9 ms**"), as the page sets them, from the hub's `VitalsRich`, `NetRich` and `NetDetailRich` (lists
+  of `{Text, Strong}` spans); a hub too old to send them gets the plain `Vitals`, `Net` and `NetDetail`. A server's
+  location code ("MO", the hub's `Location`) is in bold, underlined with dots, and a tap shows
   where it is (`Place`: "St. Louis, Missouri (Central US)", or the state's name) in a
   tooltip, as a hover or a tap does on the status page; a hub too old to send them
   gets the note as it is;
@@ -26,7 +28,8 @@ The app shows the same snapshot as [status.rootiest.dev](https://status.rootiest
   ago (...)"), grey when unknown and yellow when the backup is older than the hub
   allows (`Backup`, rootiest-hub's `BackupView`; also on the detail screen). Its time
   follows Settings > Times, built from the hub's `At` and `Detail`; a hub that sends
-  only `Text` is shown as it is.
+  only `Text` is shown as it is. The time and the line's figures (counts, sizes, delivery times) are in bold, from
+  the hub's `TextRich` and `DetailRich`, and so are the mail test's, the Gmail test's and the mail reports' below.
 - for staff, a service's sub-checks on one line under its detail, as the page writes them
   ("SMTP submission up · IMAP up" under Mail, "Login page up · RootiestID sign-in up" under
   Webmail; `Checks`, rootiest-hub's `CheckView`), each state in its colour, "unknown" in grey
@@ -662,7 +665,7 @@ and notifications do. The phone and watch share the same drawables, written from
 comparison): JVM tests, no device needed, including the screen and screenshot tests below. The watch's are `WatchScreensTest`, with goldens in `wear/src/test/screenshots`.
 The `data/` tests live in `core/src/test`, with the JSON fixtures in
 `core/src/test/resources` (the app's screen tests read the same files). `StatusApiTest` parses `status-sample.json`, a saved signed-out
-answer from the live API, and checks that unknown fields are ignored, the backup line parses and follows the time setting, and the mail test and sub-checks parse with or without them (and with no time) and read as the page writes them. `ProblemsTest`
+answer from the live API, and checks that unknown fields are ignored, the backup line parses and follows the time setting, the figures the hub marks for bold are kept, and the mail test and sub-checks parse with or without them (and with no time) and read as the page writes them. `ProblemsTest`
 covers what the widget lists and the Service list arrangements, `CardsTest` how parts join their cards (the card's state, a part
 without its card, older hubs, arranging a card as one), the chart's means and the new fields parsing, `ChangesTest` what counts as a change and muting, `DampingTest` the outage delay, `TimesTest` the time formats and strftime fields, `WidgetContentTest` what each widget choice shows, `SupportTest` what Report an issue fills in, `AuthTest` the challenge (the same test vector as rootiest-hub's) and reading a token, `GuestTest` the email path (which links the app takes, each request's JSON, and the desk's real answers in `support-guest-*.json`: its guest form, a refusal, a used link with its token, and a used-up link), `TicketsTest` the support desk's answers (`support-tickets.json`, `support-thread.json`, `support-form.json` and the refusal `support-422.json`, written by rootiest-hub's own API handlers), how the client sends the sign-in and each request's JSON, and how it reads refusals, `MarkdownTest` how messages are drawn and which links open. `LookupsTest` runs
 the `data/Lookups.kt` functions against the same fixture (it relies on the fixture's

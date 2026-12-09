@@ -19,7 +19,7 @@ object WatchSnapshot {
         val messages = recentMessages().toSet()
         return copy(
             Events = Events?.filter { it in messages || it.Kind == "service" },
-            Hosts = Hosts?.map { it.copy(Note = "", Vitals = "", Net = "", NetDetail = "") },
+            Hosts = Hosts?.map { it.copy(Note = "", Vitals = "", Net = "", NetDetail = "", VitalsRich = emptyList(), NetRich = emptyList(), NetDetailRich = emptyList()) },
             Groups = Groups.map { g -> g.copy(Services = g.Services.map { it.copy(Bar = emptyList(), Spark = Spark(), Runs = emptyList()) }) },
         )
     }
