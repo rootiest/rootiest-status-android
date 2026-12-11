@@ -43,3 +43,8 @@ data object GuestSupport : NavKey
 // Settings > About > Open-source licenses.
 @Serializable
 data object Licenses : NavKey
+
+// A service's history (its catalog id, and its name for the title), or the servers' (servers), from the service screen or the
+// Servers section.
+@Serializable
+data class History(val title: String = "", val serviceId: String = "", val servers: Boolean = false) : NavKey

@@ -56,6 +56,7 @@ fun ServiceScreen(
     onRefresh: () -> Unit,
     onBack: () -> Unit,
     onOpenService: (String) -> Unit = {}, // another service in the same group, by name: a part of this one's card, or the card it is in
+    onOpenHistory: ((String) -> Unit)? = null, // its history, by catalog id; none from a hub too old to give the id
 ) {
     Scaffold(
         topBar = {
@@ -66,6 +67,12 @@ fun ServiceScreen(
                 },
                 // the same setting as its switch in Settings > Services to notify about
                 actions = {
+                    val id = state.view?.service(group, name)?.ID.orEmpty()
+                    if (onOpenHistory != null && id.isNotEmpty()) {
+                        IconButton(onClick = { onOpenHistory(id) }) {
+                            Icon(painterResource(R.drawable.ic_tabler_history), contentDescription = "History of $name")
+                        }
+                    }
                     IconButton(onClick = { onMute(!muted) }) {
                         Icon(
                             painterResource(if (muted) R.drawable.ic_notifications_off else R.drawable.ic_notifications),

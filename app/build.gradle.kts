@@ -96,6 +96,7 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.coil.compose) // the signed-in person's profile picture
     implementation(libs.coil.network.okhttp)
+    implementation(libs.vico.compose.m3) // the history charts
     // each snapshot goes to the watch app over the Wearable Data Layer (Watch.kt)
     implementation(libs.play.services.wearable)
     implementation(libs.kotlinx.coroutines.play.services)
