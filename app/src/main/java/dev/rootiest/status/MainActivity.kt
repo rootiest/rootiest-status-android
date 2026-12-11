@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.rootiest.status.data.Appearance
 import dev.rootiest.status.data.deskLink
+import dev.rootiest.status.data.isHistoryLink
 import dev.rootiest.status.ui.RootiestApp
 import dev.rootiest.status.ui.theme.RootiestTheme
 import dev.rootiest.status.widget.RefreshWorker
@@ -97,6 +98,12 @@ class MainActivity : ComponentActivity() {
         deskLink(uri.scheme, uri.host, uri.path, uri.getQueryParameter("t"))?.let {
             intent.data = null
             support.useLink(it)
+            return
+        }
+        // a link to the web history page: its view in the history screen
+        if (isHistoryLink(uri.toString())) {
+            intent.data = null
+            vm.requestHistory(uri.toString())
             return
         }
         if (uri.scheme != "dev.rootiest.status") return

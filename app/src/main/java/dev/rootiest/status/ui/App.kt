@@ -76,6 +76,13 @@ fun RootiestApp(vm: StatusViewModel, support: SupportViewModel) {
         openSupport(backStack)
         backStack.add(GuestSupport)
     }
+    // a status.rootiest.dev/history link: its view, on top of whatever is open
+    val historyLink by vm.historyLink.collectAsStateWithLifecycle()
+    LaunchedEffect(historyLink) {
+        val link = historyLink ?: return@LaunchedEffect
+        vm.historyHandled()
+        backStack.add(History(link = link))
+    }
     // the Quick Settings tile was long-pressed
     val settingsRequest by vm.settingsRequest.collectAsStateWithLifecycle()
     LaunchedEffect(settingsRequest) {
@@ -103,6 +110,7 @@ fun RootiestApp(vm: StatusViewModel, support: SupportViewModel) {
                     onOpenSupport = { backStack.add(SupportTickets) },
                     onOpenAccount = { CustomTabsIntent.Builder().build().launchUrl(context, ROOTIESTID_ACCOUNT_URL.toUri()) },
                     onOpenServersHistory = { backStack.add(History(title = "Servers", servers = true)) },
+                    onOpenHistory = { backStack.add(History()) },
                 )
             }
             entry<ServiceDetail> { key ->
@@ -119,7 +127,7 @@ fun RootiestApp(vm: StatusViewModel, support: SupportViewModel) {
                 )
             }
             entry<History> { key ->
-                HistoryRoute(vm.historyApi, key.title, key.serviceId, server = "", servers = key.servers, onBack = { backStack.removeLastOrNull() })
+                HistoryRoute(vm.historyApi, vm.historyStore, key.title, key.serviceId, key.servers, key.link, onBack = { backStack.removeLastOrNull() })
             }
             entry<Settings> {
                 SettingsScreen(

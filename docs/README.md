@@ -96,28 +96,49 @@ list.
 ## History
 
 Charts of uptime, response times and the servers' figures over time, from rootiest-hub's history API
-(`core/.../data/History.kt`, `ui/HistoryScreen.kt`), drawn with [Vico](https://github.com/patrykandpatrick/vico) 3.4 in the
-app's palette. It opens from two places:
+(`core/.../data/History.kt`, `HistoryLayout.kt`, `HistoryStore.kt`; `ui/HistoryScreen.kt`, `ui/HistoryCharts.kt`), drawn with
+[Vico](https://github.com/patrykandpatrick/vico) 3.4 in the app's palette. It has the web history page's controls, and shares its
+layout files and links. It opens from:
 
+- the home screen's history button: the general history, as it was last left (the first services' uptime the first time);
 - a service's screen, the history button in its top bar: the service's uptime and its response time on each server
   (`serviceKeys`). Shown only when the hub sends the service's catalog id (`ServiceView.ID`);
 - the Servers section's history button (for those who see the section): each server's health, load, memory free, disk used,
-  round trip, packet loss, download and upload (`serverKeys`).
+  round trip, packet loss, download and upload (`serverKeys`);
+- a `https://status.rootiest.dev/history?…` link (App Links, as for the status page): the link's view (range, sources, style), with
+  the user's own names and hidden labels.
 
 On the screen:
 
-- **Range:** 24 h, 7 d, 30 d, 90 d, 1 y or all (from where the sources shown begin). The hub picks the step for about 300
-  buckets.
-- **Charts:** as on the web page: uptime for every check, response time for the per-server checks, and one chart per unit for
-  the measured figures. Uptime leaves out stopped standby copies (down as expected) and is kept near the top of its scale. A
-  line breaks only where its points are much further apart than usual, since older rows are stored at coarser steps (`runs`).
-- **Reading values:** a tap shows a marker and, under the chart, the time and each source's value; another tap hides it.
-- **Legend:** a tap on an entry hides or shows its line.
-- **Sources:** the list button opens a sheet of everything the viewer may chart (`/api/sources`), grouped as on the web page.
-- The range, the sources and the hidden lines survive a rotation; they are not kept after leaving the screen.
+- **Range:** 24 h, 7 d, 30 d, 90 d, 1 y, all (from where the sources shown begin), or *Dates…* (whole days, to now for today).
+  The span shown is written under the chips. The hub picks the step for about 300 buckets.
+- **A chart's own range:** each chart's menu (*page range* by default) gives it a preset of its own; it is fetched apart.
+- **Zooming:** pinch a chart (and pan it); once it settles on a narrower span, that span is fetched at full detail, as a drag does
+  on the web page. *Zoom out* (under the chips, or the chart's zoom-out button for one with its own range) goes back to the range
+  before zooming. Under ten minutes there is nothing finer to fetch.
+- **Charts:** as on the web page: uptime for every check, response time for the per-server checks, and one chart per unit for the
+  measured figures, those in ms by what they time (*Round trip*, *Mail delivery*). The chart ids are the web page's, so a chart's
+  own range in a layout file means the same chart on both. Uptime leaves out stopped standby copies (down as expected) and is kept
+  near the top of its scale. A line breaks only where its points are much further apart than usual, since older rows are stored at
+  coarser steps (`runs`).
+- **Style** (the ⋮ menu): lines straight, smooth or stepped; uptime as lines or *a strip each* (a cell a bucket, green from 99.9%,
+  amber from 95%, red below, sapphire for standby); *lowest to highest*, a shaded band under each line (a measurement's low to
+  high, a response time's mean to its slowest). Vico has no fill between two lines, so the band is a chart decoration drawn from
+  the chart's own scales (`BandDecoration`); the scale takes the bands in.
+- **Reading values:** a tap shows a marker and, under the chart, the time and each source's value, with ↓ ↑ for its band; another
+  tap hides it. With strips, a tap on a strip reads that bucket.
+- **Legend:** a tap on an entry hides or shows its line. A long press offers *Rename…*, *Use its own name*, *Hide label* (the line
+  stays) and *Hide line*. *n hidden* brings a chart's hidden labels back.
+- **Sources:** the list button opens a sheet of everything the viewer may chart (`/api/sources`), grouped as on the web page, each
+  marked with what it adds: *(uptime, ms)* for a per-server check, the unit for a measurement.
+- **Kept between visits** (`HistoryStore`): the range, the style, the names, the hidden labels and lines and the charts' own ranges
+  are one layout; the sources are kept for each way in (each service, the servers, the general history), so each opens on what it
+  showed last.
+- **Layout files** (the ⋮ menu): *Save layout…* writes the web page's JSON format (`"type": "rootiest-status-history-layout"`,
+  version 1, the same fields), *Load layout…* reads one saved here or on the web page; sources the viewer may not chart are left out,
+  and the screen says how many. *Share link* sends the web page's address for the view. *Reset layout* goes back to the defaults.
 
-What the viewer may chart follows the status page's tiers, with the app's sign-in sent as for `/api/status`. Unlike the web
-page, there is no lowest-to-highest band: Vico fills between a line and a level, not between two lines.
+What the viewer may chart follows the status page's tiers, with the app's sign-in sent as for `/api/status`.
 
 ## Signing in
 
@@ -257,7 +278,7 @@ opens a ticket, as on the desk's web form.
   work on the web desk. Debug builds are signed with another key, so Android does not verify them
   for these links: it offers a choice, or opens the browser.
 - **The status page's own address** (`https://status.rootiest.dev/`) opens the app's status list,
-  through the same App Links check.
+  through the same App Links check; its history page (`/history`, with the view in its query) opens the history screen on that view.
 - **Signing out** of the app clears both sign-ins (a RootiestID one or an email one). **Sign out** at the
   top of Support's list signs out of the desk alone, leaving the status page signed in; it is the only way
   out of an email sign-in, which the account menu does not know about. Neither reopens the RootiestID sign-in by itself. When the desk refuses the token (expired, or its

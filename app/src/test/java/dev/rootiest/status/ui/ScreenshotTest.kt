@@ -26,7 +26,9 @@ import dev.rootiest.status.data.GroupView
 import dev.rootiest.status.data.HostView
 import dev.rootiest.status.data.Span
 import dev.rootiest.status.data.GmailTestLine
-import dev.rootiest.status.data.HistoryRange
+import dev.rootiest.status.data.HistoryLayout
+import dev.rootiest.status.data.LineStyle
+import dev.rootiest.status.data.UptimeAs
 import dev.rootiest.status.data.HistorySeries
 import dev.rootiest.status.data.HistorySource
 import dev.rootiest.status.data.SeriesAnswer
@@ -337,10 +339,10 @@ class ScreenshotTest {
     )
 
     @Composable
-    private fun history(keys: List<String>, hidden: Set<String> = emptySet()) = HistoryScreen(
-        HistoryUiState(historySources, keys, HistoryRange.Day, historyAnswer, hidden = hidden),
+    private fun history(keys: List<String>, layout: HistoryLayout = HistoryLayout()) = HistoryScreen(
+        HistoryUiState(historySources, layout.copy(keys = keys), mapOf(PAGE to historyAnswer)),
         title = "",
-        onRange = {}, onKeys = {}, onToggleLine = {}, onRetry = {}, onBack = {},
+        onAction = {}, onBack = {},
     )
 
     @Test fun historyServiceDark() = shoot("history-service-dark") {
@@ -348,7 +350,16 @@ class ScreenshotTest {
     }
 
     @Test fun historyServersLight() = shoot("history-servers-light", dark = false) {
-        history(listOf("host|atlas", "host|heracles", "vitals|atlas|load", "vitals|heracles|load", "net|atlas|rtt_ms"), hidden = setOf("host|heracles"))
+        history(listOf("host|atlas", "host|heracles", "vitals|atlas|load", "vitals|heracles|load", "net|atlas|rtt_ms"), HistoryLayout(hiddenLines = setOf("host|heracles")))
+    }
+
+    // the web page's other ways of drawing: steps, uptime as strips, a renamed source and a hidden label, without the band
+    @Test fun historyStripsDark() = shoot("history-strips-dark") {
+        history(
+            listOf("eff|gitea", "svc|gitea|heracles", "svc|gitea|atlas", "vitals|atlas|load", "vitals|heracles|load"),
+            HistoryLayout(style = LineStyle.Stepped, uptime = UptimeAs.Strips, band = false, names = mapOf("vitals|atlas|load" to "Atlas CPU"),
+                hiddenLabels = setOf("svc|gitea|atlas")),
+        )
     }
 
     private val large = DpSize(250.dp, 180.dp)

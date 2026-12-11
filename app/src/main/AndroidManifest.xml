@@ -44,7 +44,7 @@
                 <data android:path="/guest/confirm" />
                 <data android:path="/guest/open" />
             </intent-filter>
-            <!-- the status page itself: opens the app's status list -->
+            <!-- the status page itself: opens the app's status list; its history page: the history screen on the link's view -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -52,6 +52,7 @@
                 <data android:scheme="https" />
                 <data android:host="status.rootiest.dev" />
                 <data android:path="/" />
+                <data android:path="/history" />
             </intent-filter>
             <!-- the launcher icon's long-press shortcuts (Support) -->
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dev.rootiest.status.data.Appearance
 import dev.rootiest.status.data.AuthStore
 import dev.rootiest.status.data.HistoryApi
+import dev.rootiest.status.data.HistoryStore
 import dev.rootiest.status.data.NotifyAfter
 import dev.rootiest.status.data.RefreshInterval
 import dev.rootiest.status.data.ServiceListMode
@@ -39,6 +40,7 @@ class StatusViewModel(app: Application) : AndroidViewModel(app) {
     private val auth = AuthStore(app)
     private val api = StatusApi(auth::credentials)
     val historyApi = HistoryApi(auth::credentials) // the history screen's charts, with the same sign-in
+    val historyStore = HistoryStore(app) // the history screen's layout, kept between visits
     private val _state = MutableStateFlow(StatusUiState(signedInAs = auth.signedInAs(), picture = auth.picture()))
     val state: StateFlow<StatusUiState> = _state.asStateFlow()
 
@@ -152,6 +154,14 @@ class StatusViewModel(app: Application) : AndroidViewModel(app) {
     fun requestSettings() = _settingsRequest.update { true }
 
     fun settingsHandled() = _settingsRequest.update { false }
+
+    // A status.rootiest.dev/history link was opened (MainActivity): the navigation opens the history screen on its view once.
+    private val _historyLink = MutableStateFlow<String?>(null)
+    val historyLink: StateFlow<String?> = _historyLink.asStateFlow()
+
+    fun requestHistory(link: String) = _historyLink.update { link }
+
+    fun historyHandled() = _historyLink.update { null }
 
     fun setMuted(name: String, mute: Boolean) {
         val value = if (mute) _muted.value + name else _muted.value - name
