@@ -2,6 +2,7 @@ package dev.rootiest.status.ui
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -230,15 +231,18 @@ class HistoryScreenTest {
     }
 
     @Test
-    fun theServersSectionOpensTheirHistory() {
+    fun theHistoryButtonIsOnlyInTheTopBar() {
         var opened = 0
         compose.setContent {
             RootiestTheme(dark = true) {
                 StatusScreen(StatusUiState(view = public.copy(Hosts = listOf(HostView("Atlas", "healthy")))), ServiceListMode.All, onRefresh = {},
-                    onOpenService = { _, _ -> }, onSignIn = {}, onSignOut = {}, onOpenSettings = {}, onOpenServersHistory = { opened++ })
+                    onOpenService = { _, _ -> }, onSignIn = {}, onSignOut = {}, onOpenSettings = {}, onOpenHistory = { opened++ })
             }
         }
-        compose.onNodeWithContentDescription("History of the servers").performClick()
+        compose.onNodeWithText("Servers").assertIsDisplayed()
+        compose.onAllNodesWithContentDescription("History").assertCountEquals(1)
+        compose.onNodeWithContentDescription("History of the servers").assertDoesNotExist()
+        compose.onNodeWithContentDescription("History").performClick()
         assertEquals(1, opened)
     }
 }

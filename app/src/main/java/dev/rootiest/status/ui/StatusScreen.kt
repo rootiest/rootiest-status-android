@@ -93,7 +93,6 @@ fun StatusScreen(
     onOpenSettings: () -> Unit,
     onOpenSupport: () -> Unit = {},
     onOpenAccount: () -> Unit = {},
-    onOpenServersHistory: () -> Unit = {},
     onOpenHistory: (() -> Unit)? = null,
 ) {
     Scaffold(
@@ -116,7 +115,7 @@ fun StatusScreen(
         ) {
             val view = state.view
             when {
-                view != null -> StatusList(view, state.viewFor, listMode, state.error, onOpenService, onOpenServersHistory)
+                view != null -> StatusList(view, state.viewFor, listMode, state.error, onOpenService)
                 state.loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
                 else -> ErrorList(state.error ?: "No data")
             }
@@ -205,7 +204,6 @@ private fun StatusList(
     listMode: ServiceListMode,
     error: String?,
     onOpenService: (String, String) -> Unit,
-    onOpenServersHistory: () -> Unit,
 ) {
     val view = full.arranged(listMode)
     val listState = key(viewer) { rememberLazyListState() }
@@ -231,13 +229,7 @@ private fun StatusList(
                 item(key = "message:" + latest.Ref) { MessageRow(latest) }
             }
             view.Hosts?.takeIf { it.isNotEmpty() }?.let { hosts ->
-                stickyHeader(key = "servers") {
-                    SectionHeader("Servers") {
-                        IconButton(onClick = onOpenServersHistory) {
-                            Icon(painterResource(R.drawable.ic_tabler_history), contentDescription = "History of the servers", tint = palette.Subtext0)
-                        }
-                    }
-                }
+                stickyHeader(key = "servers") { SectionHeader("Servers") }
                 items(hosts, key = { "host:" + it.Name }) { Box(Modifier.padding(bottom = 8.dp)) { HostRow(it) } }
             }
             view.Groups.forEach { group ->

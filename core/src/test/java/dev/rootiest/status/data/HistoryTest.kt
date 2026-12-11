@@ -74,11 +74,6 @@ class HistoryTest {
     @Test
     fun picksWhatAScreenStartsWith() {
         assertEquals(listOf("eff|gitea", "svc|gitea|heracles", "svc|gitea|atlas"), serviceKeys(staff, "gitea"))
-        assertEquals(listOf("host|atlas", "vitals|atlas|load", "net|atlas|rtt_ms", "net|atlas|down_mbps"), serverKeys(staff, "Atlas"))
-        assertEquals(
-            listOf("host|atlas", "host|heracles", "vitals|atlas|load", "vitals|heracles|load", "net|atlas|rtt_ms", "net|atlas|down_mbps"),
-            serverKeys(staff),
-        )
         assertEquals(listOf("eff|gitea", "eff|vault"), defaultKeys(staff))
         assertEquals(sources.take(8).map { it.key }, defaultKeys(sources))
     }

@@ -133,19 +133,6 @@ fun HistorySource.charted(): String = when {
 fun serviceKeys(sources: List<HistorySource>, serviceId: String): List<String> =
     sources.filter { it.key == "eff|$serviceId" || it.key.startsWith("svc|$serviceId|") }.map { it.key }
 
-// The server figures worth a first look, in this order: health, load, memory, disk, then the network.
-private val serverOrder = listOf("host", "load", "mem_avail_pct", "disk_used_pct", "rtt_ms", "loss_pct", "down_mbps", "up_mbps")
-
-// The sources a screen opened for the servers starts with: those figures for each server (named, or every one), servers in turn.
-fun serverKeys(sources: List<HistorySource>, server: String = ""): List<String> =
-    sources.filter { it.section == "servers" && (server.isEmpty() || it.group == server) }
-        .mapNotNull { s ->
-            val what = if (s.key.startsWith("host|")) "host" else s.key.substringAfterLast('|')
-            serverOrder.indexOf(what).takeIf { it >= 0 }?.let { s to it }
-        }
-        .sortedWith(compareBy({ it.second }, { it.first.group }))
-        .map { it.first.key }
-
 // The sources a screen opened with nothing in particular starts with: the first services' uptime, as the web page does.
 fun defaultKeys(sources: List<HistorySource>): List<String> =
     sources.filter { it.section == "services" && !it.key.startsWith("svc|") }.take(8).map { it.key }
