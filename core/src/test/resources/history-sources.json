@@ -1,0 +1,116 @@
+{
+ "sources": [
+  {
+   "key": "eff|pocket-id",
+   "kind": "check",
+   "section": "services",
+   "group": "Accounts",
+   "label": "RootiestID",
+   "unit": "%"
+  },
+  {
+   "key": "eff|vaultwarden",
+   "kind": "check",
+   "section": "services",
+   "group": "Accounts",
+   "label": "Vault",
+   "unit": "%"
+  },
+  {
+   "key": "eff|docs",
+   "kind": "check",
+   "section": "services",
+   "group": "Code",
+   "label": "Docs",
+   "unit": "%"
+  },
+  {
+   "key": "eff|opengist",
+   "kind": "check",
+   "section": "services",
+   "group": "Code",
+   "label": "Gists",
+   "unit": "%"
+  },
+  {
+   "key": "eff|gitea",
+   "kind": "check",
+   "section": "services",
+   "group": "Code",
+   "label": "Gitea",
+   "unit": "%"
+  },
+  {
+   "key": "eff|mail-guide",
+   "kind": "check",
+   "section": "services",
+   "group": "Code",
+   "label": "Mail guide",
+   "unit": "%"
+  },
+  {
+   "key": "eff|pages",
+   "kind": "check",
+   "section": "services",
+   "group": "Code",
+   "label": "Pages",
+   "unit": "%"
+  },
+  {
+   "key": "eff|wakapi",
+   "kind": "check",
+   "section": "services",
+   "group": "Code",
+   "label": "WakaTime",
+   "unit": "%"
+  },
+  {
+   "key": "eff|website",
+   "kind": "check",
+   "section": "services",
+   "group": "Code",
+   "label": "Website",
+   "unit": "%"
+  },
+  {
+   "key": "eff|mattermost",
+   "kind": "check",
+   "section": "services",
+   "group": "Messaging",
+   "label": "Chat",
+   "unit": "%"
+  },
+  {
+   "key": "eff|memos",
+   "kind": "check",
+   "section": "services",
+   "group": "Personal",
+   "label": "Notes",
+   "unit": "%"
+  },
+  {
+   "key": "eff|kutt",
+   "kind": "check",
+   "section": "services",
+   "group": "Personal",
+   "label": "Short links",
+   "unit": "%"
+  },
+  {
+   "key": "eff|status",
+   "kind": "check",
+   "section": "services",
+   "group": "Rootiest Hub",
+   "label": "Status page",
+   "unit": "%"
+  },
+  {
+   "key": "eff|support",
+   "kind": "check",
+   "section": "services",
+   "group": "Rootiest Hub",
+   "label": "Support desk",
+   "unit": "%"
+  }
+ ]
+}
