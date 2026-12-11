@@ -1,0 +1,39 @@
+{
+  "type": "rootiest-status-history-layout",
+  "version": 1,
+  "saved": "2026-12-11T06:21:13.576Z",
+  "range": "24h",
+  "keys": [
+    "net|atlas|down_mbps",
+    "net|atlas|up_mbps",
+    "net|heracles|down_mbps",
+    "net|heracles|up_mbps",
+    "net|hestia|down_mbps",
+    "net|hestia|up_mbps",
+    "net|iolaus|down_mbps",
+    "net|iolaus|up_mbps",
+    "net|prometheus|down_mbps",
+    "net|prometheus|up_mbps",
+    "net|talos|down_mbps",
+    "net|talos|up_mbps",
+    "eff|gitea",
+    "svc|pocket-id|heracles"
+  ],
+  "style": "smooth",
+  "uptime": "line",
+  "band": true,
+  "names": {
+    "net|atlas|down_mbps": "Gitea (main)"
+  },
+  "hiddenLabels": [
+    "net|atlas|up_mbps"
+  ],
+  "hiddenLines": [
+    "eff|gitea"
+  ],
+  "charts": {
+    "u:Mbit/s": {
+      "range": "30d"
+    }
+  }
+}
