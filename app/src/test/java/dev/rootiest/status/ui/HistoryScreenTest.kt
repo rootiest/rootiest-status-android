@@ -8,7 +8,13 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.rootiest.status.StatusUiState
-import dev.rootiest.status.data.HistoryRange
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performTouchInput
+import dev.rootiest.status.data.HistoryLayout
+import dev.rootiest.status.data.LineStyle
+import dev.rootiest.status.data.UptimeAs
+import dev.rootiest.status.data.ViewRange
 import dev.rootiest.status.data.HistorySeries
 import dev.rootiest.status.data.HistorySource
 import dev.rootiest.status.data.HostView
@@ -45,21 +51,20 @@ class HistoryScreenTest {
         ),
     )
 
-    private val toggled = mutableListOf<String>()
-    private val ranges = mutableListOf<HistoryRange>()
-    private val keySets = mutableListOf<List<String>>()
-    private var retries = 0
+    private val actions = mutableListOf<HistoryAction>()
 
     private fun show(state: HistoryUiState) = compose.setContent {
         RootiestTheme(dark = true) {
-            HistoryScreen(state, title = "Gitea", onRange = { ranges += it }, onKeys = { keySets += it }, onToggleLine = { toggled += it },
-                onRetry = { retries++ }, onBack = {})
+            HistoryScreen(state, title = "Gitea", onAction = { actions += it }, onBack = {})
         }
     }
 
+    private fun state(keys: List<String>, layout: HistoryLayout = HistoryLayout(), answers: Map<String, SeriesAnswer> = mapOf(PAGE to answer), zoomed: Set<String> = emptySet()) =
+        HistoryUiState(sources, layout.copy(keys = keys), answers, zoomed = zoomed)
+
     @Test
     fun drawsAChartPerKindWithItsLegend() {
-        show(HistoryUiState(sources, listOf("eff|gitea", "vitals|atlas|load"), HistoryRange.Day, answer))
+        show(state(listOf("eff|gitea", "vitals|atlas|load")))
         compose.onNodeWithText("Uptime").assertIsDisplayed()
         compose.onNodeWithText("Load").assertIsDisplayed()
         compose.onNodeWithText("Atlas: Load").assertIsDisplayed() // a server's figure is named after the server
@@ -68,39 +73,120 @@ class HistoryScreenTest {
 
     @Test
     fun aLegendEntryHidesItsLineAndAChipChangesTheRange() {
-        show(HistoryUiState(sources, listOf("eff|gitea", "vitals|atlas|load"), HistoryRange.Day, answer))
+        show(state(listOf("eff|gitea", "vitals|atlas|load")))
         compose.onNodeWithContentDescription("Hide Atlas: Load").performClick()
-        assertEquals(listOf("vitals|atlas|load"), toggled)
         compose.onNodeWithText("7d").performClick()
-        assertEquals(listOf(HistoryRange.Week), ranges)
+        assertEquals(listOf(HistoryAction.ToggleLine("vitals|atlas|load"), HistoryAction.Range(PAGE, ViewRange("7d"))), actions)
     }
 
     @Test
     fun aHiddenLineSaysSoAndTheSheetAddsSources() {
-        show(HistoryUiState(sources, listOf("eff|gitea", "vitals|atlas|load"), HistoryRange.Day, answer, hidden = setOf("vitals|atlas|load")))
+        show(state(listOf("eff|gitea", "vitals|atlas|load"), HistoryLayout(hiddenLines = setOf("vitals|atlas|load"))))
         compose.onNodeWithContentDescription("Show Atlas: Load").assertIsDisplayed()
         compose.onNodeWithContentDescription("Choose what to chart").performClick()
         compose.onNodeWithText("2 of 3 shown").assertIsDisplayed()
         compose.onNodeWithText("Vault").performClick()
-        assertEquals(listOf(listOf("eff|gitea", "vitals|atlas|load", "eff|vault")), keySets)
+        assertEquals(listOf(HistoryAction.Keys(listOf("eff|gitea", "vitals|atlas|load", "eff|vault"))), actions)
+    }
+
+    @Test
+    fun aLongPressOffersRenamingAndHidingTheLabel() {
+        show(state(listOf("eff|gitea", "vitals|atlas|load"), HistoryLayout(names = mapOf("vitals|atlas|load" to "Atlas CPU"))))
+        compose.onNodeWithContentDescription("Hide Atlas CPU").performTouchInput { longClick() }
+        compose.onNodeWithText("Rename…").assertIsDisplayed() // its dialog is left out here: a text field in a dialog never lets Robolectric idle
+        compose.onNodeWithText("Use its own name (Atlas: Load)").performClick()
+        compose.onNodeWithContentDescription("Hide Atlas CPU").performTouchInput { longClick() }
+        compose.onNodeWithText("Hide label").performClick()
+        assertEquals(listOf(HistoryAction.Rename("vitals|atlas|load", ""), HistoryAction.HideLabel("vitals|atlas|load")), actions)
+    }
+
+    @Test
+    fun aChartWithEveryLineHiddenSaysSo() {
+        show(state(listOf("eff|gitea"), HistoryLayout(hiddenLines = setOf("eff|gitea"))))
+        compose.onNodeWithText("Every line here is hidden: tap a name below to show it.").assertIsDisplayed()
+        compose.onNodeWithText("Nothing recorded in this time.").assertDoesNotExist()
+    }
+
+    @Test
+    fun namesAndHiddenLabelsShow() {
+        show(state(listOf("eff|gitea", "vitals|atlas|load"), HistoryLayout(names = mapOf("eff|gitea" to "Git"), hiddenLabels = setOf("vitals|atlas|load"))))
+        compose.onNodeWithText("Git").assertIsDisplayed()
+        compose.onNodeWithText("Atlas: Load").assertDoesNotExist() // its label is hidden; its line is still drawn
+        compose.onNodeWithContentDescription("Show 1 hidden labels").performClick()
+        assertEquals(listOf(HistoryAction.ShowLabels(listOf("vitals|atlas|load"))), actions)
+    }
+
+    @Test
+    fun aChartTakesARangeOfItsOwnAndZoomsOut() {
+        val own = HistoryLayout(charts = mapOf("u:" to ViewRange("7d")))
+        show(state(listOf("eff|gitea", "vitals|atlas|load"), own, mapOf(PAGE to answer, "u:" to answer), zoomed = setOf("uptime")))
+        compose.onAllNodesWithText("7d").assertCountEquals(2) // the page's chip, and the load chart's own range
+        compose.onAllNodesWithText("page range").assertCountEquals(1) // uptime follows the page
+        compose.onNodeWithText("page range").performClick()
+        compose.onAllNodesWithText("90d").onLast().performClick() // the chart's menu, not the page's chip
+        compose.onNodeWithContentDescription("Zoom out of Uptime").performClick()
+        assertEquals(listOf(HistoryAction.Range("uptime", ViewRange("90d")), HistoryAction.Unzoom("uptime")), actions)
+    }
+
+    @Test
+    fun theMenuSetsTheStyleAndKeepsTheLayout() {
+        show(state(listOf("eff|gitea")))
+        compose.onNodeWithContentDescription("Style and layout").performClick()
+        compose.onNodeWithText("Stepped").performClick()
+        compose.onNodeWithText("A strip each").performClick()
+        compose.onNodeWithText("Lowest to highest").performClick()
+        compose.onNodeWithText("Save layout…").performClick()
+        assertEquals(
+            listOf(HistoryAction.Style(LineStyle.Stepped), HistoryAction.Uptime(UptimeAs.Strips), HistoryAction.Band(false), HistoryAction.SaveFile),
+            actions,
+        )
+    }
+
+    @Test
+    fun uptimeAsStripsReadsABucket() {
+        show(state(listOf("eff|gitea"), HistoryLayout(uptime = UptimeAs.Strips)))
+        compose.onNodeWithText("Tap the chart to read its values.").assertIsDisplayed()
     }
 
     @Test
     fun aRefusalOffersToTryAgain() {
-        show(HistoryUiState(sources, listOf("eff|gitea"), error = "HTTP 503"))
+        show(HistoryUiState(sources, HistoryLayout(keys = listOf("eff|gitea")), error = "HTTP 503"))
         compose.onNodeWithText("The history could not be loaded: HTTP 503").assertIsDisplayed()
         compose.onNodeWithText("Try again").performClick()
-        assertEquals(1, retries)
+        assertEquals(listOf(HistoryAction.Retry), actions)
     }
 
     @Test
     fun nothingChosenSaysHowToChoose() {
-        show(HistoryUiState(sources, emptyList(), answer = answer))
+        show(state(emptyList()))
         compose.onNodeWithText("Choose what to chart with the list button above.").assertIsDisplayed()
     }
 
     @Test
+    fun actionsChangeTheLayout() {
+        val l = HistoryLayout(keys = listOf("a", "b"))
+        assertEquals(setOf("a"), l.apply(HistoryAction.ToggleLine("a")).hiddenLines)
+        assertEquals(emptySet<String>(), l.apply(HistoryAction.ToggleLine("a")).apply(HistoryAction.ToggleLine("a")).hiddenLines)
+        assertEquals(mapOf("a" to "Name"), l.apply(HistoryAction.Rename("a", "  Name ")).names)
+        assertEquals(emptyMap<String, String>(), l.apply(HistoryAction.Rename("a", "Name")).apply(HistoryAction.Rename("a", "")).names)
+        assertEquals(setOf("b"), l.apply(HistoryAction.HideLabel("a")).apply(HistoryAction.HideLabel("b")).apply(HistoryAction.ShowLabels(listOf("a"))).hiddenLabels)
+        val own = l.apply(HistoryAction.Range("ms", ViewRange("7d")))
+        assertEquals(mapOf("ms" to ViewRange("7d")), own.charts)
+        assertEquals(ViewRange("7d"), own.rangeOf("ms"))
+        assertEquals(ViewRange("24h"), own.rangeOf("uptime"))
+        assertEquals(emptyMap<String, ViewRange>(), own.apply(HistoryAction.Range("ms", null)).charts)
+        assertEquals(ViewRange("90d"), l.apply(HistoryAction.Range(PAGE, ViewRange("90d"))).range)
+        // the span a range covers
+        assertEquals(100L to 200L, spanOf(ViewRange("custom", 100, 200), 1000, null))
+        assertEquals(1000L - 7 * 86_400 to 1000L, spanOf(ViewRange("7d"), 1000, null))
+        assertEquals(50L to 1000L, spanOf(ViewRange("all"), 1000, 50))
+    }
+
+    @Test
     fun axisLabelsDropTheUnitAndTrailingZeros() {
+        assertEquals(400.0, niceCeil(360.0), 0.0) // a scale's top: labels 0, 100, 200, 300, 400
+        assertEquals(1.0, niceCeil(0.9), 0.0)
+        assertEquals(60.0, niceCeil(42.0), 0.0)
         assertEquals("90", axisValue(90.0, "ms"))
         assertEquals("3.5", axisValue(3.5, ""))
         assertEquals("0", axisValue(0.0, "Mbit/s"))

@@ -67,6 +67,7 @@ class HistoryTest {
         src("net|atlas|rtt_ms", "servers", "Atlas", "Round trip", "ms", "metric"),
         src("net|atlas|down_mbps", "servers", "Atlas", "Download", "Mbit/s", "metric"),
         src("bkp|gitea", "checks", "Code", "Gitea: backup", "%"),
+        src("mailtest|stalwart|delivered", "checks", "Messaging", "Mail: Mail test delivery", "ms", "metric"),
     )
     private val byKey = staff.associateBy { it.key }
 
@@ -85,9 +86,9 @@ class HistoryTest {
     @Test
     fun sortsSourcesIntoCharts() {
         val charts = historyCharts(staff.map { it.key }, byKey)
-        // round trip is a measured figure in ms: its own chart, apart from the checks' response time
-        assertEquals(listOf("uptime", "ms", "u:", "u:°C", "u:ms", "u:Mbit/s"), charts.map { it.id })
-        assertEquals(listOf("Uptime", "Response time", "Load", "CPU temperature", "Round trip", "Download"), charts.map { it.title })
+        // measured figures in ms are charted by what they time, apart from the checks' response time: the web page's ids and titles
+        assertEquals(listOf("uptime", "ms", "u:", "u:°C", "u:ms:net", "u:Mbit/s", "u:ms:mail"), charts.map { it.id })
+        assertEquals(listOf("Uptime", "Response time", "Load", "CPU temperature", "Round trip", "Download", "Mail delivery"), charts.map { it.title })
         val uptime = charts[0]
         assertEquals(7, uptime.members.size) // every check: the services and their servers, the servers' health, the backup
         assertTrue(uptime.uptime)
@@ -99,6 +100,29 @@ class HistoryTest {
         val many = (1..3).map { src("vitals|s$it|x$it", "servers", "S$it", "Thing $it", "%", "metric") }
         assertEquals("Percent", historyCharts(many.map { it.key }, many.associateBy { it.key }).single().title)
         assertTrue(historyCharts(listOf("nope"), byKey).isEmpty())
+    }
+
+    @Test
+    fun saysWhatASourceCharts() {
+        assertEquals("", byKey.getValue("eff|gitea").charted())
+        assertEquals(" (uptime, ms)", byKey.getValue("svc|gitea|atlas").charted())
+        assertEquals(" (ms)", byKey.getValue("net|atlas|rtt_ms").charted())
+        assertEquals(" (°C)", byKey.getValue("vitals|atlas|temp").charted())
+        assertEquals("", byKey.getValue("vitals|atlas|load").charted())
+    }
+
+    @Test
+    fun bandsFollowTheirLines() {
+        val s = HistorySeries(
+            "net|atlas|rtt_ms", "metric", t = listOf(0L, 300, 600, 3600), n = listOf(1, 1, 1, 1),
+            mean = listOf(2.0, 3.0, 4.0, 5.0), low = listOf(1.0, 2.0, 3.0, 4.0), high = listOf(3.0, 4.0, 5.0, 6.0),
+        )
+        // the line breaks at the hour-long gap; a stretch of one point has no band
+        assertEquals(2, s.runs(HistoryField.Mean, 0, 300).size)
+        assertEquals(listOf(listOf(BandPoint(0.0, 1.0, 3.0), BandPoint(1.0, 2.0, 4.0), BandPoint(2.0, 3.0, 5.0))), s.bandRuns(HistoryField.Mean, 0, 300))
+        val c = HistorySeries("svc|x|y", "check", t = listOf(0L, 300), n = listOf(1, 1), up = listOf(1.0, 1.0), ms = listOf(80.0, 90.0), msMax = listOf(200, 210), worst = listOf("up", "up"))
+        assertEquals(listOf(listOf(BandPoint(0.0, 80.0, 200.0), BandPoint(1.0, 90.0, 210.0))), c.bandRuns(HistoryField.ResponseTime, 0, 300))
+        assertTrue(c.bandRuns(HistoryField.Uptime, 0, 300).isEmpty())
     }
 
     @Test

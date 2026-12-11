@@ -121,6 +121,14 @@ class HistoryApi(
 // A source's name in a legend: a service is its own name (or "Gitea on Heracles"); a server's figure is named after the server.
 fun HistorySource.displayName(): String = if (section == "services" || group.isEmpty()) label else "$group: $label"
 
+// What a source adds to the charts, after its name in the sources list, as the web page's picker says it: a per-server check goes into
+// both the uptime and the response time charts, a measurement into the chart of its unit, a plain check into uptime only.
+fun HistorySource.charted(): String = when {
+    kind == "check" -> if (unit == "ms") " (uptime, ms)" else ""
+    unit.isNotEmpty() && unit != "%" -> " ($unit)"
+    else -> ""
+}
+
 // The sources a screen opened for one service starts with: its uptime and its response time on each server.
 fun serviceKeys(sources: List<HistorySource>, serviceId: String): List<String> =
     sources.filter { it.key == "eff|$serviceId" || it.key.startsWith("svc|$serviceId|") }.map { it.key }
@@ -154,14 +162,20 @@ data class HistoryChart(val id: String, val title: String, val unit: String, val
 
 private val unitTitle = mapOf("%" to "Percent", "ms" to "Milliseconds", "°C" to "Degrees", "Mbit/s" to "Mbit/s", "" to "Value")
 
+// Measurements in ms get a chart per thing they time, so a few ms of network round trip and seconds of mail delivery are not drawn on one
+// scale: the chart's id (as the web page's) and title by the key's kind.
+private val msCharts = mapOf("net" to ("net" to "Round trip"), "mailtest" to ("mail" to "Mail delivery"), "gmailtest" to ("mail" to "Mail delivery"))
+
 // historyCharts sorts the chosen sources into charts, as the web page does: uptime for every check, response time for the per-server
-// checks, and a chart per unit for the measurements, titled by what it shows ("Load") or its unit when it shows more than two things.
+// checks, and a chart per unit for the measurements (those in ms by what they time), titled by what it shows ("Load") or its unit when
+// it shows more than two things. The ids are the web page's, so a chart's own range in a layout file means the same chart on both.
 fun historyCharts(keys: List<String>, byKey: Map<String, HistorySource>): List<HistoryChart> {
     val order = mutableListOf<String>()
     val members = mutableMapOf<String, MutableList<ChartMember>>()
     val units = mutableMapOf<String, String>()
-    fun add(id: String, unit: String, m: ChartMember) {
-        if (id !in members) { order += id; members[id] = mutableListOf(); units[id] = unit }
+    val titles = mutableMapOf<String, String>()
+    fun add(id: String, unit: String, m: ChartMember, title: String? = null) {
+        if (id !in members) { order += id; members[id] = mutableListOf(); units[id] = unit; title?.let { titles[id] = it } }
         members.getValue(id) += m
     }
     keys.mapNotNull { byKey[it] }.forEach { s ->
@@ -169,7 +183,9 @@ fun historyCharts(keys: List<String>, byKey: Map<String, HistorySource>): List<H
             add("uptime", "%", ChartMember(s, HistoryField.Uptime))
             if (s.unit == "ms") add("ms", "ms", ChartMember(s, HistoryField.ResponseTime))
         } else {
-            add("u:" + s.unit, s.unit, ChartMember(s, HistoryField.Mean))
+            val ms = if (s.unit == "ms") msCharts[s.key.substringBefore('|')] else null
+            if (ms != null) add("u:ms:" + ms.first, s.unit, ChartMember(s, HistoryField.Mean), ms.second)
+            else add("u:" + s.unit, s.unit, ChartMember(s, HistoryField.Mean))
         }
     }
     return order.map { id ->
@@ -177,6 +193,7 @@ fun historyCharts(keys: List<String>, byKey: Map<String, HistorySource>): List<H
         val title = when (id) {
             "uptime" -> "Uptime"
             "ms" -> "Response time"
+            in titles -> titles.getValue(id)
             else -> ms.map { it.source.label }.distinct().let { if (it.size <= 2) it.joinToString(" · ") else unitTitle[units[id]] ?: units[id].orEmpty() }
         }
         HistoryChart(id, title, units.getValue(id), ms)
@@ -193,15 +210,44 @@ fun HistorySeries.values(field: HistoryField): List<Double?> = when (field) {
     HistoryField.Mean -> mean
 }
 
+// The band a field shades from its lowest to its highest: a measurement's low to high, a response time's mean to its slowest (as the web
+// page's); uptime has none.
+fun HistorySeries.band(field: HistoryField): Pair<List<Double?>, List<Double?>>? = when (field) {
+    HistoryField.Uptime -> null
+    HistoryField.ResponseTime -> ms to msMax.map { it?.toDouble() }
+    HistoryField.Mean -> low to high
+}
+
 // runs cuts a series into the stretches a line joins: it breaks at a bucket with nothing to show, and where its points are much further
 // apart than usual (older rows are kept at coarser steps, so only a gap well beyond the usual spacing means something was missing).
 fun HistorySeries.runs(field: HistoryField, from: Long, step: Long): List<List<HistoryPoint>> {
     val vals = values(field)
+    return runIndices(vals, step).map { run -> run.map { i -> HistoryPoint((t[i] - from).toDouble() / step, vals[i]!!) } }
+}
+
+// A point of a band: x as a line's, and its lowest and highest.
+data class BandPoint(val x: Double, val lo: Double, val hi: Double)
+
+// bandRuns cuts a field's band into the stretches its line has, keeping the buckets that have both edges.
+fun HistorySeries.bandRuns(field: HistoryField, from: Long, step: Long): List<List<BandPoint>> {
+    val (lo, hi) = band(field) ?: return emptyList()
+    val vals = values(field)
+    return runIndices(vals, step).map { run ->
+        run.mapNotNull { i ->
+            val l = lo.getOrNull(i) ?: return@mapNotNull null
+            val h = hi.getOrNull(i) ?: return@mapNotNull null
+            BandPoint((t[i] - from).toDouble() / step, l, h)
+        }
+    }.filter { it.size > 1 }
+}
+
+// runIndices is the cutting behind runs: the indices of each stretch.
+private fun HistorySeries.runIndices(vals: List<Double?>, step: Long): List<List<Int>> {
     val gaps = t.zipWithNext { a, b -> b - a }.sorted()
     val usual = if (gaps.isEmpty()) Long.MAX_VALUE else gaps[gaps.size / 2]
     val tooFar = max(if (usual == Long.MAX_VALUE) Double.MAX_VALUE else 2.5 * usual, 3.0 * step)
-    val out = mutableListOf<List<HistoryPoint>>()
-    var run = mutableListOf<HistoryPoint>()
+    val out = mutableListOf<List<Int>>()
+    var run = mutableListOf<Int>()
     var last: Long? = null
     t.forEachIndexed { i, ti ->
         val v = vals.getOrNull(i)
@@ -211,7 +257,7 @@ fun HistorySeries.runs(field: HistoryField, from: Long, step: Long): List<List<H
             run = mutableListOf()
         }
         if (v != null) {
-            run += HistoryPoint((ti - from).toDouble() / step, v)
+            run += i
             last = ti
         } else {
             last = null

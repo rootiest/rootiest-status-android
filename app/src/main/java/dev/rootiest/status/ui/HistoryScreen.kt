@@ -1,135 +1,196 @@
 package dev.rootiest.status.ui
 
-import androidx.compose.foundation.background
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DateRangePicker
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
-import com.patrykandpatrick.vico.compose.cartesian.Zoom
-import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
-import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModel
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
-import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
-import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
-import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLine
-import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
-import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarker
-import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerController
-import com.patrykandpatrick.vico.compose.cartesian.marker.CartesianMarkerVisibilityListener
-import com.patrykandpatrick.vico.compose.cartesian.marker.DefaultCartesianMarker
-import com.patrykandpatrick.vico.compose.cartesian.marker.rememberDefaultCartesianMarker
-import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
-import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
-import com.patrykandpatrick.vico.compose.cartesian.rememberVicoZoomState
-import com.patrykandpatrick.vico.compose.common.Fill
-import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
-import com.patrykandpatrick.vico.compose.common.component.rememberTextComponent
 import dev.rootiest.status.R
 import dev.rootiest.status.data.HistoryApi
 import dev.rootiest.status.data.HistoryChart
+import dev.rootiest.status.data.HistoryLayout
 import dev.rootiest.status.data.HistoryRange
 import dev.rootiest.status.data.HistorySource
+import dev.rootiest.status.data.HistoryStore
+import dev.rootiest.status.data.LayoutError
+import dev.rootiest.status.data.LineStyle
 import dev.rootiest.status.data.SeriesAnswer
 import dev.rootiest.status.data.TimeFormat
+import dev.rootiest.status.data.UptimeAs
+import dev.rootiest.status.data.ViewRange
+import dev.rootiest.status.data.address
+import dev.rootiest.status.data.charted
 import dev.rootiest.status.data.defaultKeys
-import dev.rootiest.status.data.displayName
-import dev.rootiest.status.data.formatValue
 import dev.rootiest.status.data.historyCharts
-import dev.rootiest.status.data.runs
+import dev.rootiest.status.data.parseLayoutFile
 import dev.rootiest.status.data.serverKeys
 import dev.rootiest.status.data.serviceKeys
-import dev.rootiest.status.data.values
+import dev.rootiest.status.data.toJson
+import dev.rootiest.status.data.withAddress
 import dev.rootiest.status.ui.theme.palette
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 // The history screen: uptime, response times and the servers' figures over a range, from rootiest-hub's history API (HistoryApi),
-// drawn with Vico in the app's palette. It opens for one service (its uptime and per-server response times), for the servers (their
-// health, load, memory, disk and network), or for the first services; the sources sheet picks others.
+// drawn with Vico in the app's palette, with the web history page's controls: preset and custom ranges, a range of its own for any
+// chart, pinch to zoom in (finer data is fetched), names and hidden labels and lines, line styles, uptime as strips, the lowest-to-
+// highest band, a layout kept between visits, layout files either side loads, and links to the same view on the web page.
 
-// What the screen shows. sources is null until /api/sources has answered.
+// What the screen shows. sources is null until /api/sources has answered. answers holds the page's answer under "" and a chart with a
+// range of its own under its id. zoomed holds the spans that came from zooming in, which zooming out goes back from.
 data class HistoryUiState(
     val sources: List<HistorySource>? = null,
-    val keys: List<String> = emptyList(),
-    val range: HistoryRange = HistoryRange.Day,
-    val answer: SeriesAnswer? = null,
+    val layout: HistoryLayout = HistoryLayout(),
+    val answers: Map<String, SeriesAnswer> = emptyMap(),
     val loading: Boolean = false,
     val error: String? = null,
-    val hidden: Set<String> = emptySet(), // sources whose line is hidden (tap its legend entry)
-)
+    val zoomed: Set<String> = emptySet(),
+    val message: String? = null,
+) {
+    // the answer a chart draws from: its own when it has a range of its own, else the page's
+    fun answerOf(chartId: String): SeriesAnswer? = if (chartId in layout.charts) answers[chartId] else answers[PAGE]
+}
+
+const val PAGE = "" // the page's own span, in answers and zoomed
+
+// What a tap asks of the screen's owner.
+sealed interface HistoryAction {
+    data class Range(val chartId: String, val range: ViewRange?) : HistoryAction // chartId PAGE: the page's; null: the chart follows the page
+    data class Zoom(val chartId: String, val from: Long, val to: Long) : HistoryAction
+    data class Unzoom(val chartId: String) : HistoryAction
+    data class Keys(val keys: List<String>) : HistoryAction
+    data class ToggleLine(val key: String) : HistoryAction
+    data class HideLabel(val key: String) : HistoryAction
+    data class ShowLabels(val keys: Collection<String>) : HistoryAction
+    data class Rename(val key: String, val name: String) : HistoryAction // "" goes back to the source's own name
+    data class Style(val style: LineStyle) : HistoryAction
+    data class Uptime(val uptime: UptimeAs) : HistoryAction
+    data class Band(val on: Boolean) : HistoryAction
+    data object SaveFile : HistoryAction
+    data object LoadFile : HistoryAction
+    data object Share : HistoryAction
+    data object Reset : HistoryAction
+    data object Retry : HistoryAction
+    data object DismissMessage : HistoryAction
+}
 
 // About a bucket for every few pixels of a phone's chart.
 private const val POINTS = 300
 
-// The opened screen: loads the sources, then the series whenever the sources or the range change. The range, the sources and the
-// hidden lines survive a rotation.
+// Under ten minutes there is nothing finer to show, as on the web page.
+internal const val MIN_ZOOM_SECONDS = 600L
+
+private val layoutSaver = Saver<HistoryLayout, String>(save = { it.toJson() }, restore = { runCatching { parseLayoutFile(it) }.getOrNull() })
+
+// applyAction is what a layout action does to the layout; zooming is left to the caller, which keeps where it zoomed from.
+internal fun HistoryLayout.apply(a: HistoryAction): HistoryLayout = when (a) {
+    is HistoryAction.Range -> if (a.chartId == PAGE) copy(range = a.range ?: ViewRange())
+    else copy(charts = if (a.range == null) charts - a.chartId else charts + (a.chartId to a.range))
+    is HistoryAction.Keys -> copy(keys = a.keys)
+    is HistoryAction.ToggleLine -> copy(hiddenLines = if (a.key in hiddenLines) hiddenLines - a.key else hiddenLines + a.key)
+    is HistoryAction.HideLabel -> copy(hiddenLabels = hiddenLabels + a.key)
+    is HistoryAction.ShowLabels -> copy(hiddenLabels = hiddenLabels - a.keys.toSet())
+    is HistoryAction.Rename -> a.name.trim().take(80).let { n -> copy(names = if (n.isEmpty()) names - a.key else names + (a.key to n)) }
+    is HistoryAction.Style -> copy(style = a.style)
+    is HistoryAction.Uptime -> copy(uptime = a.uptime)
+    is HistoryAction.Band -> copy(band = a.on)
+    else -> this
+}
+
+// The span a range covers now: a custom one as it is, a preset back from now, "all" from where the oldest source shown begins.
+internal fun spanOf(r: ViewRange, now: Long, allFrom: Long?): Pair<Long, Long> = when {
+    r.custom -> r.from to r.to
+    r.preset == HistoryRange.All -> (allFrom ?: (now - 86_400)) to now
+    else -> (now - (r.preset ?: HistoryRange.Day).seconds) to now
+}
+
+// The opened screen: loads the sources, then each span's series whenever the sources or the ranges change; keeps the layout (HistoryStore)
+// so it opens as it was left. link is a status.rootiest.dev/history address it was opened for, whose view it shows.
 @Composable
-fun HistoryRoute(api: HistoryApi, title: String, serviceId: String, server: String, servers: Boolean, onBack: () -> Unit) {
+fun HistoryRoute(
+    api: HistoryApi,
+    store: HistoryStore?,
+    title: String,
+    serviceId: String,
+    servers: Boolean,
+    link: String = "",
+    onBack: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val place = if (link.isNotEmpty()) "all" else HistoryStore.placeOf(serviceId, servers)
     var sources by remember { mutableStateOf<List<HistorySource>?>(null) }
-    var keys by rememberSaveable { mutableStateOf<List<String>?>(null) }
-    var range by rememberSaveable { mutableStateOf(HistoryRange.Day) }
-    var hidden by rememberSaveable { mutableStateOf(listOf<String>()) }
-    var answer by remember { mutableStateOf<SeriesAnswer?>(null) }
+    var layout by rememberSaveable(stateSaver = layoutSaver) {
+        mutableStateOf((store?.load(place) ?: HistoryLayout()).let { if (link.isNotEmpty()) it.withAddress(link) else it })
+    }
+    var answers by remember { mutableStateOf(mapOf<String, SeriesAnswer>()) }
+    var zoomedFrom by remember { mutableStateOf(mapOf<String, ViewRange>()) } // where each zoom started, to go back to
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
     var attempt by remember { mutableStateOf(0) }
+    val allFrom = remember { mutableMapOf<Set<String>, Long>() } // where "all" begins, by the sources it covers
+
+    fun firstKeys(s: List<HistorySource>) = when {
+        serviceId.isNotEmpty() -> serviceKeys(s, serviceId)
+        servers -> serverKeys(s)
+        else -> defaultKeys(s)
+    }.ifEmpty { defaultKeys(s) }
 
     LaunchedEffect(attempt) {
         if (sources != null) return@LaunchedEffect
@@ -137,56 +198,123 @@ fun HistoryRoute(api: HistoryApi, title: String, serviceId: String, server: Stri
         runCatching { api.sources() }
             .onSuccess { s ->
                 sources = s
-                if (keys == null) keys = when {
-                    serviceId.isNotEmpty() -> serviceKeys(s, serviceId)
-                    servers || server.isNotEmpty() -> serverKeys(s, server)
-                    else -> defaultKeys(s)
-                }.ifEmpty { defaultKeys(s) }
+                val offered = s.map { it.key }.toSet()
+                val kept = layout.keys.filter { it in offered }
+                layout = layout.copy(keys = kept.ifEmpty { firstKeys(s) })
             }
             .onFailure { error = it.message ?: "the sources could not be loaded"; loading = false }
     }
-    LaunchedEffect(sources, keys, range, attempt) {
-        val k = keys?.filter { key -> sources?.any { it.key == key } == true } ?: return@LaunchedEffect
-        if (k.isEmpty()) { answer = null; loading = false; return@LaunchedEffect }
+    // kept as it changes, once the sources are known (before that the keys may still be the defaults' placeholder)
+    LaunchedEffect(layout, sources) { if (sources != null) store?.save(place, layout) }
+    LaunchedEffect(sources, layout.keys, layout.range, layout.charts, attempt) {
+        val s = sources ?: return@LaunchedEffect
+        val byKey = s.associateBy { it.key }
+        val charts = historyCharts(layout.keys, byKey)
+        if (charts.isEmpty()) { answers = emptyMap(); loading = false; return@LaunchedEffect }
         loading = true
         error = null
         runCatching {
             val now = Instant.now().epochSecond
-            val from = if (range == HistoryRange.All) {
-                // where the oldest of them begins, to two days or so
-                val probe = api.series(k, now - 10 * 365 * 86_400L, now, 2000)
-                probe.series.mapNotNull { it.t.firstOrNull() }.minOrNull() ?: (now - 86_400)
-            } else now - range.seconds
-            api.series(k, from, now, POINTS)
+            // the page's span covers the charts without a range of their own; each of those has its own
+            val spans = buildMap {
+                val pageKeys = charts.filter { it.id !in layout.charts }.flatMap { c -> c.members.map { it.source.key } }.distinct()
+                if (pageKeys.isNotEmpty()) put(PAGE, layout.range to pageKeys)
+                charts.filter { it.id in layout.charts }.forEach { c -> put(c.id, layout.charts.getValue(c.id) to c.members.map { it.source.key }.distinct()) }
+            }
+            coroutineScope {
+                spans.map { (id, rk) ->
+                    async {
+                        val (r, keys) = rk
+                        val all = if (r.preset == HistoryRange.All) allFrom.getOrPut(keys.toSet()) {
+                            // where the oldest of them begins, to two days or so
+                            api.series(keys, now - 10 * 365 * 86_400L, now, 2000).series.mapNotNull { it.t.firstOrNull() }.minOrNull() ?: (now - 86_400)
+                        } else null
+                        val (from, to) = spanOf(r, now, all)
+                        id to api.series(keys, from, to, POINTS)
+                    }
+                }.awaitAll().toMap()
+            }
         }
-            .onSuccess { answer = it }
+            .onSuccess { answers = it }
             .onFailure { error = it.message ?: "the history could not be loaded" }
         loading = false
     }
 
+    val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            message = runCatching {
+                withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri)!!.use { it.write(layout.toJson().toByteArray()) } }
+                "Saved the layout."
+            }.getOrElse { "The layout could not be saved: ${it.message}" }
+        }
+    }
+    val loadLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            message = runCatching {
+                val text = withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }
+                val l = parseLayoutFile(text)
+                val offered = sources.orEmpty().map { it.key }.toSet()
+                val unknown = l.keys.count { it !in offered }
+                val kept = l.keys.filter { it in offered }
+                layout = l.copy(keys = kept.ifEmpty { firstKeys(sources.orEmpty()) })
+                zoomedFrom = emptyMap()
+                "Loaded the layout" + when (unknown) {
+                    0 -> "."
+                    1 -> "; 1 of its sources is not offered to you here and was left out."
+                    else -> "; $unknown of its sources are not offered to you here and were left out."
+                }
+            }.getOrElse { e -> "That file could not be loaded: " + (if (e is LayoutError) e.message else "it is not a status history layout") }
+        }
+    }
+
     HistoryScreen(
-        HistoryUiState(sources, keys.orEmpty(), range, answer, loading, error, hidden.toSet()),
+        HistoryUiState(sources, layout, answers, loading, error, zoomedFrom.keys, message),
         title = title,
-        onRange = { range = it },
-        onKeys = { keys = it },
-        onToggleLine = { key -> hidden = if (key in hidden) hidden - key else hidden + key },
-        onRetry = { attempt++ },
+        onAction = { a ->
+            when (a) {
+                is HistoryAction.Zoom -> {
+                    if (a.to - a.from < MIN_ZOOM_SECONDS) return@HistoryScreen
+                    val own = a.chartId != PAGE && a.chartId in layout.charts
+                    val id = if (own) a.chartId else PAGE
+                    if (id !in zoomedFrom) zoomedFrom = zoomedFrom + (id to layout.rangeOf(if (own) a.chartId else null))
+                    layout = layout.apply(HistoryAction.Range(id, ViewRange("custom", a.from, a.to)))
+                }
+                is HistoryAction.Unzoom -> {
+                    val back = zoomedFrom[a.chartId] ?: if (a.chartId == PAGE) ViewRange() else return@HistoryScreen
+                    zoomedFrom = zoomedFrom - a.chartId
+                    layout = layout.apply(HistoryAction.Range(a.chartId, back))
+                }
+                is HistoryAction.Range -> {
+                    zoomedFrom = zoomedFrom - a.chartId
+                    layout = layout.apply(a)
+                }
+                HistoryAction.SaveFile -> saveLauncher.launch("status-history-" + LocalDate.now() + ".json")
+                HistoryAction.LoadFile -> loadLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+                HistoryAction.Share -> context.startActivity(
+                    Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, layout.address()), "Share this view"),
+                )
+                HistoryAction.Reset -> {
+                    layout = HistoryLayout(keys = firstKeys(sources.orEmpty()))
+                    zoomedFrom = emptyMap()
+                    message = "The layout is back to its defaults."
+                }
+                HistoryAction.Retry -> attempt++
+                HistoryAction.DismissMessage -> message = null
+                else -> layout = layout.apply(a)
+            }
+        },
         onBack = onBack,
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HistoryScreen(
-    state: HistoryUiState,
-    title: String,
-    onRange: (HistoryRange) -> Unit,
-    onKeys: (List<String>) -> Unit,
-    onToggleLine: (String) -> Unit,
-    onRetry: () -> Unit,
-    onBack: () -> Unit,
-) {
+fun HistoryScreen(state: HistoryUiState, title: String, onAction: (HistoryAction) -> Unit, onBack: () -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
+    var choosingDates by rememberSaveable { mutableStateOf(false) }
+    val layout = state.layout
     Scaffold(
         topBar = {
             TopAppBar(
@@ -204,6 +332,7 @@ fun HistoryScreen(
                         IconButton(onClick = { picking = true }) {
                             Icon(painterResource(R.drawable.ic_tabler_list_check), contentDescription = "Choose what to chart")
                         }
+                        LayoutMenu(layout, onAction)
                     }
                 },
             )
@@ -215,23 +344,46 @@ fun HistoryScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 HistoryRange.entries.forEach { r ->
-                    FilterChip(selected = r == state.range, onClick = { onRange(r) }, label = { Text(r.label) })
+                    FilterChip(selected = layout.range.range == r.label, onClick = { onAction(HistoryAction.Range(PAGE, ViewRange(r.label))) }, label = { Text(r.label) })
+                }
+                FilterChip(selected = layout.range.custom, onClick = { choosingDates = true }, label = { Text("Dates…") })
+            }
+            val format = LocalTimeFormat.current
+            state.answers[PAGE]?.let { a ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        spanText(a.from, a.to, format),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.Subtext0,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (PAGE in state.zoomed) {
+                        TextButton(onClick = { onAction(HistoryAction.Unzoom(PAGE)) }) { Text("Zoom out") }
+                    }
                 }
             }
             val byKey = state.sources.orEmpty().associateBy { it.key }
-            val charts = historyCharts(state.keys, byKey)
-            val colors = lineColors(state.keys)
+            val charts = historyCharts(layout.keys, byKey)
+            val colors = lineColors(layout.keys)
             LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp), modifier = Modifier.fillMaxSize()) {
+                state.message?.let { m ->
+                    item(key = "message") {
+                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(m, style = MaterialTheme.typography.bodySmall, color = palette.Text, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { onAction(HistoryAction.DismissMessage) }) { Text("OK") }
+                        }
+                    }
+                }
                 state.error?.let { e ->
                     item(key = "error") {
                         Column(Modifier.padding(top = 8.dp)) {
                             ErrorBanner("The history could not be loaded: $e")
-                            TextButton(onClick = onRetry) { Text("Try again") }
+                            TextButton(onClick = { onAction(HistoryAction.Retry) }) { Text("Try again") }
                         }
                     }
                 }
                 when {
-                    state.sources == null && state.error == null || state.loading && state.answer == null -> item(key = "loading") {
+                    state.sources == null && state.error == null || state.loading && state.answers.isEmpty() -> item(key = "loading") {
                         Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                     }
                     charts.isEmpty() && state.sources != null -> item(key = "empty") {
@@ -241,215 +393,124 @@ fun HistoryScreen(
                             modifier = Modifier.padding(top = 16.dp),
                         )
                     }
-                    state.answer != null -> items(charts, key = { it.id }) { chart ->
-                        Box(Modifier.padding(top = 12.dp)) { ChartCard(chart, state.answer, colors, state.hidden, onToggleLine) }
+                    else -> items(charts, key = { it.id }) { chart ->
+                        val answer = state.answerOf(chart.id)
+                        Box(Modifier.padding(top = 12.dp)) {
+                            ChartCard(chart, answer, layout, colors, own = chart.id in layout.charts, zoomed = chart.id in state.zoomed, onAction = onAction)
+                        }
                     }
+                }
+                if (charts.isNotEmpty()) item(key = "hint") {
+                    Text(
+                        "Pinch a chart to zoom in, tap it to read its values. Tap a name to hide its line, hold it to rename it or hide its label.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.Overlay0,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
                 }
             }
         }
     }
     if (picking && state.sources != null) {
         ModalBottomSheet(onDismissRequest = { picking = false }) {
-            SourcePicker(state.sources, state.keys, onKeys)
+            SourcePicker(state.sources, layout.keys) { onAction(HistoryAction.Keys(it)) }
+        }
+    }
+    if (choosingDates) {
+        DatesDialog(layout.range, onDismiss = { choosingDates = false }) { r ->
+            choosingDates = false
+            onAction(HistoryAction.Range(PAGE, r))
         }
     }
 }
 
-// One colour per source across every chart, in the order chosen: the palette's line colours, as the web page's.
-@Composable
-private fun lineColors(keys: List<String>): Map<String, Color> {
-    val p = palette
-    val cycle = listOf(p.Blue, p.Mauve, p.Teal, p.Peach, p.Pink, p.Green, p.Sapphire, p.Yellow, p.Red)
-    return keys.withIndex().associate { (i, k) -> k to cycle[i % cycle.size] }
-}
-
-// The axis's and the marker's time: the time of day for a span of two days or less, else the date; in UTC when the app is set so.
-private fun timeLabel(t: Long, span: Long, format: TimeFormat, full: Boolean): String {
+// The span shown, as the web page's From and To.
+internal fun spanText(from: Long, to: Long, format: TimeFormat): String {
     val zone = if (format.utc) ZoneOffset.UTC else ZoneId.systemDefault()
-    val clock = if (format.hour24) "HH:mm" else "h:mm a"
-    val pattern = when {
-        full -> "d MMM $clock"
-        span <= 2 * 86_400 -> clock
-        else -> "d MMM"
-    }
-    return DateTimeFormatter.ofPattern(pattern, Locale.getDefault()).withZone(zone).format(Instant.ofEpochSecond(t))
+    val f = DateTimeFormatter.ofPattern("d MMM yyyy, " + if (format.hour24) "HH:mm" else "h:mm a", Locale.getDefault()).withZone(zone)
+    return f.format(Instant.ofEpochSecond(from)) + " – " + f.format(Instant.ofEpochSecond(to))
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+// Custom dates: from the start of the first day to the end of the last (or now, for today), in the app's time zone.
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ChartCard(chart: HistoryChart, answer: SeriesAnswer, colors: Map<String, Color>, hidden: Set<String>, onToggleLine: (String) -> Unit) {
+private fun DatesDialog(current: ViewRange, onDismiss: () -> Unit, onPick: (ViewRange) -> Unit) {
     val format = LocalTimeFormat.current
-    var readout by remember(chart.id, answer) { mutableStateOf<Long?>(null) } // the bucket the marker is on, as a time
-    Card(colors = CardDefaults.cardColors(containerColor = palette.Mantle), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp)) {
-            Text(
-                chart.title + if (chart.unit.isNotEmpty() && chart.unit != "%" && chart.title != chart.unit) " (${chart.unit})" else "",
-                style = MaterialTheme.typography.titleSmall,
-                color = palette.Subtext0,
-            )
-            // a line a run of each shown source; a source with nothing in this span has none
-            val lines = chart.members.filter { it.source.key !in hidden }.flatMap { m ->
-                val s = answer.of(m.source.key) ?: return@flatMap emptyList()
-                s.runs(m.field, answer.from, answer.step).map { run -> m.source.key to run }
-            }
-            if (lines.isEmpty()) {
-                Text("Nothing recorded in this time.", color = palette.Subtext0, modifier = Modifier.padding(vertical = 24.dp))
-            } else {
-                // a new span or step is a new chart: Vico keeps the axis range it was first given
-                key(answer.from, answer.to, answer.step) {
-                    HistoryChartView(chart, answer, lines, colors, format) { readout = it }
-                }
-            }
-            // the values under the marker, else a hint
-            val t = readout
-            Text(
-                if (t == null) "Tap a chart to read its values." else timeLabel(t, answer.to - answer.from, format, full = true) + "  " +
-                    chart.members.filter { it.source.key !in hidden }.joinToString("  ·  ") { m ->
-                        val s = answer.of(m.source.key)
-                        val i = s?.t?.indexOf(t) ?: -1
-                        m.source.displayName() + " " + formatValue(if (i >= 0) s!!.values(m.field)[i] else null, chart.unit)
-                    },
-                style = MaterialTheme.typography.bodySmall,
-                color = if (t == null) palette.Subtext0 else palette.Text,
-                modifier = Modifier.padding(top = 6.dp),
-            )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 6.dp)) {
-                chart.members.forEach { m ->
-                    val off = m.source.key in hidden
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .clickable { onToggleLine(m.source.key) }
-                            .padding(vertical = 4.dp)
-                            .semantics { contentDescription = (if (off) "Show " else "Hide ") + m.source.displayName() },
-                    ) {
-                        val c = colors[m.source.key] ?: palette.Subtext0
-                        Box(Modifier.size(10.dp).clip(CircleShape).background(if (off) palette.Surface0 else c))
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            m.source.displayName(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (off) palette.Overlay0 else palette.Text,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-// The chart itself: a line a run, in its source's colour; x in buckets from the answer's start, labelled with the time. Uptime is kept
-// near the top of its scale, as on the web page. It reports the bucket the marker is on (null when it goes away).
-@Composable
-private fun HistoryChartView(
-    chart: HistoryChart,
-    answer: SeriesAnswer,
-    lines: List<Pair<String, List<dev.rootiest.status.data.HistoryPoint>>>,
-    colors: Map<String, Color>,
-    format: TimeFormat,
-    onReadout: (Long?) -> Unit,
-) {
-    val p = palette
-    val span = answer.to - answer.from
-    val buckets = (span / answer.step).toInt().coerceAtLeast(1)
-    val model = remember(lines) {
-        CartesianChartModel(
-            LineCartesianLayerModel.build {
-                lines.forEach { (_, run) -> series(run.map { it.x }, run.map { it.y }) }
-            },
-        )
-    }
-    val minY = lines.minOf { (_, run) -> run.minOf { it.y } }
-    val lineStyles = lines.map { (key, _) ->
-        LineCartesianLayer.rememberLine(
-            fill = remember(key, colors[key]) { LineCartesianLayer.LineFill.single(Fill(colors[key] ?: p.Subtext0)) },
-            stroke = LineCartesianLayer.LineStroke.Continuous(thickness = 1.6.dp),
-        )
-    }
-    val layer = rememberLineCartesianLayer(
-        lineProvider = LineCartesianLayer.LineProvider.series(lineStyles),
-        rangeProvider = if (chart.uptime) {
-            remember(minY) { CartesianLayerRangeProvider.fixed(minX = 0.0, maxX = buckets.toDouble(), minY = minOf(minY, 99.0), maxY = 100.0) }
-        } else {
-            remember(buckets) { CartesianLayerRangeProvider.fixed(minX = 0.0, maxX = buckets.toDouble()) }
-        },
+    val zone = if (format.utc) ZoneOffset.UTC else ZoneId.systemDefault()
+    // the picker works in UTC midnights; the chosen days are then read in the app's zone
+    fun toPicker(sec: Long) = Instant.ofEpochSecond(sec).atZone(zone).toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    val picker = rememberDateRangePickerState(
+        initialSelectedStartDateMillis = if (current.custom) toPicker(current.from) else null,
+        initialSelectedEndDateMillis = if (current.custom) toPicker(current.to - 1) else null,
     )
-    val label = rememberTextComponent(style = TextStyle(color = p.Subtext0, fontSize = 10.sp))
-    val guide = rememberLineComponent(fill = Fill(p.Surface0), thickness = 1.dp)
-    val yFormat = remember(chart.unit) { CartesianValueFormatter { _, v, _ -> axisValue(v, chart.unit) } }
-    val xFormat = remember(answer, format) {
-        CartesianValueFormatter { _, v, _ -> timeLabel(answer.from + (v * answer.step).toLong(), span, format, full = false) }
-    }
-    val markerLabel = rememberTextComponent(
-        style = TextStyle(color = p.Text, fontSize = 11.sp),
-        background = remember(p) { com.patrykandpatrick.vico.compose.common.component.ShapeComponent(Fill(p.Surface0), RoundedCornerShape(4.dp)) },
-        padding = com.patrykandpatrick.vico.compose.common.Insets(6.dp, 2.dp),
-    )
-    val marker = rememberDefaultCartesianMarker(
-        label = markerLabel,
-        valueFormatter = remember(answer, format) {
-            DefaultCartesianMarker.ValueFormatter { _, targets ->
-                targets.firstOrNull()?.let { timeLabel(answer.from + (it.x * answer.step).toLong(), span, format, full = true) } ?: ""
-            }
-        },
-        guideline = rememberLineComponent(fill = Fill(p.Overlay0), thickness = 1.dp),
-    )
-    val listener = remember(answer) {
-        object : CartesianMarkerVisibilityListener {
-            override fun onShown(marker: CartesianMarker, targets: List<CartesianMarker.Target>) = update(targets)
-            override fun onUpdated(marker: CartesianMarker, targets: List<CartesianMarker.Target>) = update(targets)
-            override fun onHidden(marker: CartesianMarker) = onReadout(null)
-            private fun update(targets: List<CartesianMarker.Target>) {
-                onReadout(targets.firstOrNull()?.let { answer.from + (it.x * answer.step).toLong() })
-            }
-        }
-    }
-    CartesianChartHost(
-        chart = rememberCartesianChart(
-            layer,
-            startAxis = VerticalAxis.rememberStart(
-                label = label,
-                valueFormatter = yFormat,
-                guideline = guide,
-                line = null,
-                tick = null,
-                itemPlacer = remember { VerticalAxis.ItemPlacer.count(count = { 5 }) }, // the top label too, even over a span of one percent
-            ),
-            bottomAxis = HorizontalAxis.rememberBottom(
-                label = label,
-                valueFormatter = xFormat,
-                guideline = null,
-                tick = null,
-                line = rememberLineComponent(fill = Fill(p.Surface0), thickness = 1.dp),
-                // four labels, each mid-way along a quarter: none at the edges, where a 12-hour time ("1:55 AM") has no room
-                itemPlacer = remember(buckets) {
-                    val quarter = (buckets / 4).coerceAtLeast(1)
-                    HorizontalAxis.ItemPlacer.aligned(spacing = { quarter }, offset = { quarter / 2 }, addExtremeLabelPadding = false)
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                enabled = picker.selectedStartDateMillis != null,
+                onClick = {
+                    val start = Instant.ofEpochMilli(picker.selectedStartDateMillis!!).atZone(ZoneOffset.UTC).toLocalDate()
+                    val end = Instant.ofEpochMilli(picker.selectedEndDateMillis ?: picker.selectedStartDateMillis!!).atZone(ZoneOffset.UTC).toLocalDate()
+                    val from = start.atStartOfDay(zone).toEpochSecond()
+                    val to = minOf(end.plusDays(1).atStartOfDay(zone).toEpochSecond(), Instant.now().epochSecond)
+                    if (to > from) onPick(ViewRange("custom", from, to)) else onDismiss()
                 },
-            ),
-            marker = marker,
-            markerVisibilityListener = listener,
-            markerController = CartesianMarkerController.rememberToggleOnTap(), // a tap shows the values and leaves them; another hides them
-        ),
-        model = model,
-        scrollState = rememberVicoScrollState(scrollEnabled = false),
-        zoomState = rememberVicoZoomState(zoomEnabled = false, initialZoom = Zoom.Content),
-        modifier = Modifier.fillMaxWidth().height(if (chart.uptime) 160.dp else 180.dp),
+            ) { Text("Show") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    ) {
+        DateRangePicker(state = picker, title = { Text("Dates to chart", modifier = Modifier.padding(start = 24.dp, top = 16.dp)) }, modifier = Modifier.weight(1f))
+    }
+}
+
+// The layout menu: how lines are drawn, uptime as lines or strips, the band, and the layout itself (a link, a file, the defaults).
+@Composable
+private fun LayoutMenu(layout: HistoryLayout, onAction: (HistoryAction) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_more_vert), contentDescription = "Style and layout") }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            MenuHeading("Lines")
+            LineStyle.entries.forEach { s ->
+                DropdownMenuItem(
+                    text = { Text(s.id.replaceFirstChar { it.uppercase() }) },
+                    leadingIcon = { RadioButton(selected = layout.style == s, onClick = null) },
+                    onClick = { onAction(HistoryAction.Style(s)) },
+                )
+            }
+            MenuHeading("Uptime as")
+            UptimeAs.entries.forEach { u ->
+                DropdownMenuItem(
+                    text = { Text(if (u == UptimeAs.Line) "Lines" else "A strip each") },
+                    leadingIcon = { RadioButton(selected = layout.uptime == u, onClick = null) },
+                    onClick = { onAction(HistoryAction.Uptime(u)) },
+                )
+            }
+            DropdownMenuItem(
+                text = { Text("Lowest to highest") },
+                leadingIcon = { Checkbox(checked = layout.band, onCheckedChange = null) },
+                onClick = { onAction(HistoryAction.Band(!layout.band)) },
+            )
+            HorizontalDivider()
+            DropdownMenuItem(text = { Text("Share link") }, onClick = { open = false; onAction(HistoryAction.Share) })
+            DropdownMenuItem(text = { Text("Save layout…") }, onClick = { open = false; onAction(HistoryAction.SaveFile) })
+            DropdownMenuItem(text = { Text("Load layout…") }, onClick = { open = false; onAction(HistoryAction.LoadFile) })
+            DropdownMenuItem(text = { Text("Reset layout") }, onClick = { open = false; onAction(HistoryAction.Reset) })
+        }
+    }
+}
+
+@Composable
+private fun MenuHeading(text: String) {
+    Text(
+        text.uppercase(),
+        style = MaterialTheme.typography.labelSmall,
+        color = palette.Subtext0,
+        modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 2.dp),
     )
 }
 
-// An axis label: as formatValue without its unit (the chart's title gives it) and without trailing zeros ("90", "3.5", "99.75%").
-internal fun axisValue(v: Double, unit: String): String {
-    val s = formatValue(v, unit).removeSuffix(" $unit").removeSuffix("%")
-    val trimmed = if ('.' in s) s.trimEnd('0').trimEnd('.') else s
-    return if (unit == "%") "$trimmed%" else trimmed
-}
-
-// The sources sheet: every source the viewer may chart, grouped as on the web page, each with a box to show it.
+// The sources sheet: every source the viewer may chart, grouped as on the web page, each with a box to show it and what it charts.
 @Composable
 private fun SourcePicker(sources: List<HistorySource>, keys: List<String>, onKeys: (List<String>) -> Unit) {
     val titles = linkedMapOf("services" to "Services", "servers" to "Servers", "checks" to "Checks", "containers" to "Containers", "other" to "Other")
@@ -474,10 +535,13 @@ private fun SourcePicker(sources: List<HistorySource>, keys: List<String>, onKey
                         modifier = Modifier.fillMaxWidth().clickable { onKeys(if (on) keys - s.key else keys + s.key) },
                     ) {
                         Checkbox(checked = on, onCheckedChange = null, modifier = Modifier.padding(end = 8.dp, top = 6.dp, bottom = 6.dp))
-                        Text(s.label + if (s.unit.isNotEmpty() && s.unit != "%") " (${s.unit})" else "")
+                        Text(s.label + s.charted())
                     }
                 }
             }
         }
     }
 }
+
+// The chart ids in a layout's order, for tests.
+internal fun chartIds(state: HistoryUiState): List<String> = historyCharts(state.layout.keys, state.sources.orEmpty().associateBy { it.key }).map(HistoryChart::id)

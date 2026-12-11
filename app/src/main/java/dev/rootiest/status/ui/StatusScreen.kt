@@ -94,12 +94,18 @@ fun StatusScreen(
     onOpenSupport: () -> Unit = {},
     onOpenAccount: () -> Unit = {},
     onOpenServersHistory: () -> Unit = {},
+    onOpenHistory: (() -> Unit)? = null,
 ) {
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("Rootiest Status") },
-                actions = { AccountMenu(state.signedInAs, state.picture, onSignIn, onSignOut, onOpenSettings, onOpenSupport, onOpenAccount) },
+                actions = {
+                    if (onOpenHistory != null) {
+                        IconButton(onClick = onOpenHistory) { Icon(painterResource(R.drawable.ic_tabler_history), contentDescription = "History") }
+                    }
+                    AccountMenu(state.signedInAs, state.picture, onSignIn, onSignOut, onOpenSettings, onOpenSupport, onOpenAccount)
+                },
             )
         },
     ) { padding ->
