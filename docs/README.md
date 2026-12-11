@@ -93,6 +93,32 @@ push reports is on screen as its notification goes out. Pull down to refresh on 
 stays on screen with an error banner above it. Back (button or gesture) returns to the
 list.
 
+## History
+
+Charts of uptime, response times and the servers' figures over time, from rootiest-hub's history API
+(`core/.../data/History.kt`, `ui/HistoryScreen.kt`), drawn with [Vico](https://github.com/patrykandpatrick/vico) 3.4 in the
+app's palette. It opens from two places:
+
+- a service's screen, the history button in its top bar: the service's uptime and its response time on each server
+  (`serviceKeys`). Shown only when the hub sends the service's catalog id (`ServiceView.ID`);
+- the Servers section's history button (for those who see the section): each server's health, load, memory free, disk used,
+  round trip, packet loss, download and upload (`serverKeys`).
+
+On the screen:
+
+- **Range:** 24 h, 7 d, 30 d, 90 d, 1 y or all (from where the sources shown begin). The hub picks the step for about 300
+  buckets.
+- **Charts:** as on the web page: uptime for every check, response time for the per-server checks, and one chart per unit for
+  the measured figures. Uptime leaves out stopped standby copies (down as expected) and is kept near the top of its scale. A
+  line breaks only where its points are much further apart than usual, since older rows are stored at coarser steps (`runs`).
+- **Reading values:** a tap shows a marker and, under the chart, the time and each source's value; another tap hides it.
+- **Legend:** a tap on an entry hides or shows its line.
+- **Sources:** the list button opens a sheet of everything the viewer may chart (`/api/sources`), grouped as on the web page.
+- The range, the sources and the hidden lines survive a rotation; they are not kept after leaving the screen.
+
+What the viewer may chart follows the status page's tiers, with the app's sign-in sent as for `/api/status`. Unlike the web
+page, there is no lowest-to-highest band: Vico fills between a line and a level, not between two lines.
+
 ## Signing in
 
 **Sign in** (in the account menu, top right) signs in with RootiestID, the Rootiest
@@ -509,6 +535,10 @@ encoded as JSON, so field names are Go's exported names
 (`Level`, `Groups`, `Services`, `Bar`...). It depends on the viewer: a signed-out
 request gets only what is public.
 
+The history screen reads `GET /api/sources` and `GET /api/series` (rootiest-hub's docs/README.md, "History API"), whose
+field names are camelCase; `/api/series` takes at most 20 keys a request, so `HistoryApi` asks in batches and joins them.
+Its test fixtures (`history-sources.json`, `history-series.json`) are the hub's signed-out answers.
+
 `core/.../data/StatusModels.kt` declares only the fields the app shows and the parser
 ignores the rest, so new server fields never break the app. A renamed or removed field
 does: when rootiest-hub changes `View`, update the models and refresh the test fixture.
@@ -699,7 +729,7 @@ Check that a new test fails when the behaviour it guards is broken.
 ### Screenshot tests
 
 `ScreenshotTest` draws the status list (signed out and signed in as staff with a server and a
-service in trouble, dark and light), the Notes detail screen, Mail and Webmail with a sub-check down and a failed mail test (the list and Mail's detail screen), Settings, Support (the ticket list, a thread, the new-ticket form as Report an issue fills it, the sign-in prompt, and the email path: its form, "check your inbox", and a guest's list), and the widget (each
+service in trouble, dark and light), the history screen (a service's in dark, the servers' with a line hidden in light, from made-up series), the Notes detail screen, Mail and Webmail with a sub-check down and a failed mail test (the list and Mail's detail screen), Settings, Support (the ticket list, a thread, the new-ticket form as Report an issue fills it, the sign-in prompt, and the email path: its form, "check your inbox", and a guest's list), and the widget (each
 choice: everything, the servers, one group, and the small layout) and compares them with the
 golden images in `app/src/test/screenshots/`, using [Roborazzi](https://github.com/takahirom/roborazzi).
 `./tests/run-tests.sh` runs `verifyRoborazziDebug`, which is `testDebugUnitTest` with the
