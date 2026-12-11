@@ -109,7 +109,6 @@ fun RootiestApp(vm: StatusViewModel, support: SupportViewModel) {
                     onOpenSettings = { backStack.add(Settings) },
                     onOpenSupport = { backStack.add(SupportTickets) },
                     onOpenAccount = { CustomTabsIntent.Builder().build().launchUrl(context, ROOTIESTID_ACCOUNT_URL.toUri()) },
-                    onOpenServersHistory = { backStack.add(History(title = "Servers", servers = true)) },
                     onOpenHistory = { backStack.add(History()) },
                 )
             }
@@ -127,7 +126,7 @@ fun RootiestApp(vm: StatusViewModel, support: SupportViewModel) {
                 )
             }
             entry<History> { key ->
-                HistoryRoute(vm.historyApi, vm.historyStore, key.title, key.serviceId, key.servers, key.link, onBack = { backStack.removeLastOrNull() })
+                HistoryRoute(vm.historyApi, vm.historyStore, key.title, key.serviceId, key.link, onBack = { backStack.removeLastOrNull() })
             }
             entry<Settings> {
                 SettingsScreen(

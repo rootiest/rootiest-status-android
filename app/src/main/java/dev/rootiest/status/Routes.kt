@@ -44,7 +44,7 @@ data object GuestSupport : NavKey
 @Serializable
 data object Licenses : NavKey
 
-// A service's history (its catalog id, and its name for the title), or the servers' (servers), from the service screen or the
-// Servers section; with neither, the general history from the home screen, or a status.rootiest.dev/history link's view (link).
+// A service's history (its catalog id, and its name for the title), from the service screen; without one, the general history from
+// the home screen, or a status.rootiest.dev/history link's view (link).
 @Serializable
-data class History(val title: String = "", val serviceId: String = "", val servers: Boolean = false, val link: String = "") : NavKey
+data class History(val title: String = "", val serviceId: String = "", val link: String = "") : NavKey

@@ -68,7 +68,6 @@ import dev.rootiest.status.data.charted
 import dev.rootiest.status.data.defaultKeys
 import dev.rootiest.status.data.historyCharts
 import dev.rootiest.status.data.parseLayoutFile
-import dev.rootiest.status.data.serverKeys
 import dev.rootiest.status.data.serviceKeys
 import dev.rootiest.status.data.toJson
 import dev.rootiest.status.data.withAddress
@@ -167,13 +166,12 @@ fun HistoryRoute(
     store: HistoryStore?,
     title: String,
     serviceId: String,
-    servers: Boolean,
     link: String = "",
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val place = if (link.isNotEmpty()) "all" else HistoryStore.placeOf(serviceId, servers)
+    val place = if (link.isNotEmpty()) "all" else HistoryStore.placeOf(serviceId)
     var sources by remember { mutableStateOf<List<HistorySource>?>(null) }
     var layout by rememberSaveable(stateSaver = layoutSaver) {
         mutableStateOf((store?.load(place) ?: HistoryLayout()).let { if (link.isNotEmpty()) it.withAddress(link) else it })
@@ -188,7 +186,6 @@ fun HistoryRoute(
 
     fun firstKeys(s: List<HistorySource>) = when {
         serviceId.isNotEmpty() -> serviceKeys(s, serviceId)
-        servers -> serverKeys(s)
         else -> defaultKeys(s)
     }.ifEmpty { defaultKeys(s) }
 

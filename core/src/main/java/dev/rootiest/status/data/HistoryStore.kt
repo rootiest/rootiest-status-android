@@ -9,7 +9,7 @@ import kotlinx.serialization.json.JsonPrimitive
 
 // HistoryStore keeps the history screen's layout in the app's private storage, so it is there when the screen opens again, as the web
 // page keeps its own in the browser. One layout holds the range, the style, the names, the hidden labels and lines and the charts' own
-// ranges; the sources are kept for each way in (a service's history, the servers', the general one), so each opens on what it showed last.
+// ranges; the sources are kept for each way in (a service's history, the general one), so each opens on what it showed last.
 class HistoryStore(context: Context) {
     private val prefs = context.getSharedPreferences("history", Context.MODE_PRIVATE)
 
@@ -32,11 +32,7 @@ class HistoryStore(context: Context) {
         private const val LAYOUT = "layout"
         private const val KEYS = "keys:"
 
-        // The ways in: a service's history, the servers', and the general one (from the home screen, a link or a layout file).
-        fun placeOf(serviceId: String, servers: Boolean): String = when {
-            serviceId.isNotEmpty() -> "service:$serviceId"
-            servers -> "servers"
-            else -> "all"
-        }
+        // The ways in: a service's history, and the general one (from the home screen, a link or a layout file).
+        fun placeOf(serviceId: String): String = if (serviceId.isNotEmpty()) "service:$serviceId" else "all"
     }
 }

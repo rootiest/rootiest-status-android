@@ -103,8 +103,6 @@ layout files and links. It opens from:
 - the home screen's history button: the general history, as it was last left (the first services' uptime the first time);
 - a service's screen, the history button in its top bar: the service's uptime and its response time on each server
   (`serviceKeys`). Shown only when the hub sends the service's catalog id (`ServiceView.ID`);
-- the Servers section's history button (for those who see the section): each server's health, load, memory free, disk used,
-  round trip, packet loss, download and upload (`serverKeys`);
 - a `https://status.rootiest.dev/history?…` link (App Links, as for the status page): the link's view (range, sources, style), with
   the user's own names and hidden labels.
 
@@ -132,7 +130,7 @@ On the screen:
 - **Sources:** the list button opens a sheet of everything the viewer may chart (`/api/sources`), grouped as on the web page, each
   marked with what it adds: *(uptime, ms)* for a per-server check, the unit for a measurement.
 - **Kept between visits** (`HistoryStore`): the range, the style, the names, the hidden labels and lines and the charts' own ranges
-  are one layout; the sources are kept for each way in (each service, the servers, the general history), so each opens on what it
+  are one layout; the sources are kept for each way in (each service, the general history), so each opens on what it
   showed last.
 - **Layout files** (the ⋮ menu): *Save layout…* writes the web page's JSON format (`"type": "rootiest-status-history-layout"`,
   version 1, the same fields), *Load layout…* reads one saved here or on the web page; sources the viewer may not chart are left out,
