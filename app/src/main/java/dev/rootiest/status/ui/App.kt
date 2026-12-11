@@ -20,6 +20,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import dev.rootiest.status.GuestSupport
+import dev.rootiest.status.History
 import dev.rootiest.status.Home
 import dev.rootiest.status.Licenses
 import dev.rootiest.status.Notifier
@@ -101,6 +102,7 @@ fun RootiestApp(vm: StatusViewModel, support: SupportViewModel) {
                     onOpenSettings = { backStack.add(Settings) },
                     onOpenSupport = { backStack.add(SupportTickets) },
                     onOpenAccount = { CustomTabsIntent.Builder().build().launchUrl(context, ROOTIESTID_ACCOUNT_URL.toUri()) },
+                    onOpenServersHistory = { backStack.add(History(title = "Servers", servers = true)) },
                 )
             }
             entry<ServiceDetail> { key ->
@@ -113,7 +115,11 @@ fun RootiestApp(vm: StatusViewModel, support: SupportViewModel) {
                     onRefresh = vm::refresh,
                     onBack = { backStack.removeLastOrNull() },
                     onOpenService = { backStack.add(ServiceDetail(key.group, it)) },
+                    onOpenHistory = { id -> backStack.add(History(title = key.name, serviceId = id)) },
                 )
+            }
+            entry<History> { key ->
+                HistoryRoute(vm.historyApi, key.title, key.serviceId, server = "", servers = key.servers, onBack = { backStack.removeLastOrNull() })
             }
             entry<Settings> {
                 SettingsScreen(

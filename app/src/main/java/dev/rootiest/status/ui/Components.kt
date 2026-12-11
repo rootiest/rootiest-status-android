@@ -80,11 +80,16 @@ internal fun SectionTitle(text: String) {
     Text(text, style = MaterialTheme.typography.titleMedium, color = palette.Subtext0)
 }
 
-// A list section's title as a sticky header: opaque, so the rows scroll under it, and pushed off by the next one.
+// A list section's title as a sticky header: opaque, so the rows scroll under it, and pushed off by the next one. trailing sits at its
+// end (the Servers section's history button).
 @Composable
-internal fun SectionHeader(text: String) {
-    Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(top = 16.dp, bottom = 8.dp)) {
-        SectionTitle(text)
+internal fun SectionHeader(text: String, trailing: (@Composable () -> Unit)? = null) {
+    Row(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(top = if (trailing == null) 16.dp else 4.dp, bottom = if (trailing == null) 8.dp else 0.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f)) { SectionTitle(text) }
+        trailing?.invoke()
     }
 }
 

@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.rootiest.status.data.Appearance
 import dev.rootiest.status.data.AuthStore
+import dev.rootiest.status.data.HistoryApi
 import dev.rootiest.status.data.NotifyAfter
 import dev.rootiest.status.data.RefreshInterval
 import dev.rootiest.status.data.ServiceListMode
@@ -37,6 +38,7 @@ data class StatusUiState(
 class StatusViewModel(app: Application) : AndroidViewModel(app) {
     private val auth = AuthStore(app)
     private val api = StatusApi(auth::credentials)
+    val historyApi = HistoryApi(auth::credentials) // the history screen's charts, with the same sign-in
     private val _state = MutableStateFlow(StatusUiState(signedInAs = auth.signedInAs(), picture = auth.picture()))
     val state: StateFlow<StatusUiState> = _state.asStateFlow()
 

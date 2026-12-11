@@ -93,6 +93,7 @@ fun StatusScreen(
     onOpenSettings: () -> Unit,
     onOpenSupport: () -> Unit = {},
     onOpenAccount: () -> Unit = {},
+    onOpenServersHistory: () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -109,7 +110,7 @@ fun StatusScreen(
         ) {
             val view = state.view
             when {
-                view != null -> StatusList(view, state.viewFor, listMode, state.error, onOpenService)
+                view != null -> StatusList(view, state.viewFor, listMode, state.error, onOpenService, onOpenServersHistory)
                 state.loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
                 else -> ErrorList(state.error ?: "No data")
             }
@@ -192,7 +193,14 @@ internal fun initialOf(name: String): String =
 // Signing in or out starts the list over at the top: otherwise it keeps its place on the first section it showed, and
 // the Servers section that signing in adds above it opens scrolled out of sight.
 @Composable
-private fun StatusList(full: StatusView, viewer: String?, listMode: ServiceListMode, error: String?, onOpenService: (String, String) -> Unit) {
+private fun StatusList(
+    full: StatusView,
+    viewer: String?,
+    listMode: ServiceListMode,
+    error: String?,
+    onOpenService: (String, String) -> Unit,
+    onOpenServersHistory: () -> Unit,
+) {
     val view = full.arranged(listMode)
     val listState = key(viewer) { rememberLazyListState() }
     Column(Modifier.fillMaxSize()) {
@@ -217,7 +225,13 @@ private fun StatusList(full: StatusView, viewer: String?, listMode: ServiceListM
                 item(key = "message:" + latest.Ref) { MessageRow(latest) }
             }
             view.Hosts?.takeIf { it.isNotEmpty() }?.let { hosts ->
-                stickyHeader(key = "servers") { SectionHeader("Servers") }
+                stickyHeader(key = "servers") {
+                    SectionHeader("Servers") {
+                        IconButton(onClick = onOpenServersHistory) {
+                            Icon(painterResource(R.drawable.ic_tabler_history), contentDescription = "History of the servers", tint = palette.Subtext0)
+                        }
+                    }
+                }
                 items(hosts, key = { "host:" + it.Name }) { Box(Modifier.padding(bottom = 8.dp)) { HostRow(it) } }
             }
             view.Groups.forEach { group ->

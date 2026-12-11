@@ -26,6 +26,10 @@ import dev.rootiest.status.data.GroupView
 import dev.rootiest.status.data.HostView
 import dev.rootiest.status.data.Span
 import dev.rootiest.status.data.GmailTestLine
+import dev.rootiest.status.data.HistoryRange
+import dev.rootiest.status.data.HistorySeries
+import dev.rootiest.status.data.HistorySource
+import dev.rootiest.status.data.SeriesAnswer
 import dev.rootiest.status.data.MailReportsLine
 import dev.rootiest.status.data.MailTestLine
 import dev.rootiest.status.data.MiniChart
@@ -278,6 +282,73 @@ class ScreenshotTest {
         host.layout(0, 0, host.measuredWidth, host.measuredHeight)
         // drawn to a bitmap: the view has no activity to capture it from
         host.drawToBitmap().captureRoboImage("src/test/screenshots/$name.png")
+    }
+
+    // ---- the history screen, from made-up series so the picture never changes: a day at 5 minutes a bucket, from a fixed moment ----
+
+    private val historyFrom = 1_796_860_800L // 2026-12-10 00:00 UTC
+    private val historyStep = 300L
+    private val historyT = (0 until 288).map { historyFrom + it * historyStep }
+
+    private fun wave(i: Int, base: Double, swing: Double, period: Int) = base + swing * kotlin.math.sin(i * 2 * Math.PI / period)
+
+    private val historySources = listOf(
+        HistorySource("eff|gitea", "check", "services", "Code", "Gitea", "%"),
+        HistorySource("svc|gitea|heracles", "check", "services", "Code", "Gitea on Heracles", "ms"),
+        HistorySource("svc|gitea|atlas", "check", "services", "Code", "Gitea on Atlas", "ms"),
+        HistorySource("host|atlas", "check", "servers", "Atlas", "Health", "%"),
+        HistorySource("host|heracles", "check", "servers", "Heracles", "Health", "%"),
+        HistorySource("vitals|atlas|load", "metric", "servers", "Atlas", "Load", ""),
+        HistorySource("vitals|heracles|load", "metric", "servers", "Heracles", "Load", ""),
+        HistorySource("vitals|atlas|disk_used_pct", "metric", "servers", "Atlas", "Disk used", "%"),
+        HistorySource("net|atlas|rtt_ms", "metric", "servers", "Atlas", "Round trip", "ms"),
+    )
+
+    private fun check(key: String, dip: IntRange = IntRange.EMPTY, ms: Double = 0.0, standbyFrom: Int = 288) = HistorySeries(
+        key, "check", t = historyT, n = historyT.map { 5L },
+        up = historyT.indices.map { i -> if (i >= standbyFrom) null else if (i in dip) 0.6 else 1.0 },
+        ms = historyT.indices.map { i -> if (ms == 0.0 || i >= standbyFrom) null else wave(i, ms, ms / 4, 48) },
+        msMax = historyT.indices.map { i -> if (ms == 0.0 || i >= standbyFrom) null else (ms * 2).toLong() },
+        worst = historyT.indices.map { i -> if (i in dip) "down" else "up" },
+    )
+
+    private fun metric(key: String, base: Double, swing: Double, period: Int, gap: IntRange = IntRange.EMPTY): HistorySeries {
+        val idx = historyT.indices.filter { it !in gap }
+        return HistorySeries(
+            key, "metric", t = idx.map { historyT[it] }, n = idx.map { 5L },
+            mean = idx.map { wave(it, base, swing, period) }, low = idx.map { wave(it, base, swing, period) - swing / 2 },
+            high = idx.map { wave(it, base, swing, period) + swing / 2 },
+        )
+    }
+
+    private val historyAnswer = SeriesAnswer(
+        historyFrom, historyFrom + 86_400, historyStep,
+        listOf(
+            check("eff|gitea", dip = 150..156),
+            check("svc|gitea|heracles", dip = 150..156, ms = 180.0),
+            check("svc|gitea|atlas", ms = 240.0, standbyFrom = 200), // a copy that went to standby
+            check("host|atlas"),
+            check("host|heracles", dip = 60..63),
+            metric("vitals|atlas|load", 1.2, 0.8, 96),
+            metric("vitals|heracles|load", 2.4, 1.1, 72),
+            metric("vitals|atlas|disk_used_pct", 79.0, 0.4, 288),
+            metric("net|atlas|rtt_ms", 1.6, 0.3, 36, gap = 100..140), // the heartbeat was away for a while
+        ),
+    )
+
+    @Composable
+    private fun history(keys: List<String>, hidden: Set<String> = emptySet()) = HistoryScreen(
+        HistoryUiState(historySources, keys, HistoryRange.Day, historyAnswer, hidden = hidden),
+        title = "",
+        onRange = {}, onKeys = {}, onToggleLine = {}, onRetry = {}, onBack = {},
+    )
+
+    @Test fun historyServiceDark() = shoot("history-service-dark") {
+        history(listOf("eff|gitea", "svc|gitea|heracles", "svc|gitea|atlas"))
+    }
+
+    @Test fun historyServersLight() = shoot("history-servers-light", dark = false) {
+        history(listOf("host|atlas", "host|heracles", "vitals|atlas|load", "vitals|heracles|load", "net|atlas|rtt_ms"), hidden = setOf("host|heracles"))
     }
 
     private val large = DpSize(250.dp, 180.dp)
