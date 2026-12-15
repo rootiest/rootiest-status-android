@@ -1,5 +1,10 @@
 # rootiest-status-android
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://pages.rootiest.fyi/icons/nameplates/status-host-dark.svg">
+  <img alt="Rootiest Status" src="https://pages.rootiest.fyi/icons/nameplates/status-host-light.svg" height="64">
+</picture>
+
 Native Android app for the Rootiest services status page
 ([status.rootiest.dev](https://status.rootiest.dev)). It shows the overall level, each
 service with its uptime strip and recent changes, a home-screen widget, and a notification
