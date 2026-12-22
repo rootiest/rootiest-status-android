@@ -45,7 +45,7 @@ import dev.rootiest.status.data.updatedAgo
 import java.time.Instant
 
 // The full list on the watch: the headline and how old it is, the latest message, then the servers (when the phone is signed in)
-// and each group, problems first, and the earlier messages. It shows the watch's copy of the phone's last snapshot, or the public
+// and each group, problems first, and the earlier messages. It shows the watch's copy of the phone's last snapshot, or the
 // status the watch fetched itself while that was stale (Snapshots), read again each time the screen comes back. A tap on a
 // service opens it (ServiceActivity).
 class StatusActivity : ComponentActivity() {
@@ -69,7 +69,7 @@ class StatusActivity : ComponentActivity() {
     }
 }
 
-// [sourceNote] says when the watch fetched the snapshot itself: the public view, without the Servers section.
+// [sourceNote] says when the watch fetched the snapshot itself, and that it is the public view (no Servers section) when it was fetched signed out.
 @Composable
 internal fun StatusList(view: StatusView?, now: Instant, sourceNote: String? = null, onOpenService: (group: String, name: String) -> Unit) {
     val state = rememberTransformingLazyColumnState()

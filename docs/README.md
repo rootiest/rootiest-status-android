@@ -379,7 +379,7 @@ something is down).
 The watch app (module `:wear`) has a **Rootiest Status** tile, a watch-face complication, a list screen and a screen for each service. It
 shows what the phone app last fetched, so it needs the phone app, but no sign-in of its
 own: the Servers section appears when the phone is signed in. While the phone's snapshot is
-stale it fetches the public status itself (see **When the phone is away** below).
+stale it fetches the status itself, with the phone's sign-in (see **When the phone is away** below).
 
 - **How the data gets there**: after each good fetch (the background job, a push, or a
   refresh in the app) the phone puts the snapshot on the Wearable Data Layer
@@ -396,15 +396,27 @@ stale it fetches the public status itself (see **When the phone is away** below)
   request. Once the phone's snapshot was made more than 30 minutes ago (`WATCH_STALE_AFTER`
   and `phoneSnapshotStale` in `data/Watch.kt`; no snapshot, an unreadable time, or one
   ahead of the watch's clock count as stale too), it fetches `/api/status` with `StatusApi`,
-  signed out, saves it in `watch-fetch/last-status.json` and redraws the tile and
+  with the phone's sign-in when it has one (below) and signed out otherwise, keeps only what
+  the phone's snapshot would hold (`forWatch` in `data/Watch.kt`), saves it in
+  `watch-fetch/last-status.json` and redraws the tile and
   complication. A failed fetch waits for the next period. Which copy is shown is
   `watchShown`: the phone's while it is fresh, otherwise whichever the hub made last, so the
   phone's next snapshot wins again (and deletes the watch's copy) as soon as it arrives. The
-  watch's copy is the public view, so the list says "From the watch: public view, no
-  servers" under its age. With the phone's interval set to push only, the phone sends a
-  snapshot only on a push, so the watch fetches the public view between pushes. The
-  signed-in view without the phone is not supported: it would need a sign-in of the watch's
-  own.
+  list says "From the watch" under the copy's age, or "From the watch: public view, no
+  servers" when it was fetched signed out. With the phone's interval set to push only, the
+  phone sends a snapshot only on a push, so the watch fetches between pushes.
+- **The phone's sign-in on the watch** (`WatchSignIn` in `data/Watch.kt`, `Watch.sendSignIn`,
+  the watch's `SignIn.kt`): after each good fetch the phone also puts its status-page token
+  and proof on the Data Layer (path `/sign-in`, under `token` and `proof`), at once on
+  signing in, and deletes the item on signing out or once the token has expired. The
+  watch's `SnapshotListener` keeps the pair in its own `AuthStore.forStatus` (only when the
+  proof matches the token) and clears it when the item is deleted; a newly installed watch
+  app reads the item the phone left there. The hub checks that the proof matches the token,
+  not which device sends them, so the watch's fetch gets the same view as the phone's with
+  no sign-in of its own. The copy runs out with the phone's (`STATUS_SESSION_TTL`), and
+  the hub's `signout-all` ends both: a token the hub no longer counts gets the public view,
+  never an error. A lost watch keeps a working copy until then, so run `signout-all` if one
+  goes missing. The support desk's sign-in is not sent: the watch has no Support screens.
 - **The tile** (`StatusTile.kt`, ProtoLayout Material 3): the headline in its level's
   colour and the first three problems, then "and N more" (`watchSummary` in
   `data/Watch.kt`, built from the Everything widget's content). The recent messages show
@@ -638,9 +650,9 @@ Two modules, package `dev.rootiest.status`, Kotlin with Jetpack Compose and Mate
 | `data/Changes.kt` | what changed between two fetches, less the muted names |
 | `data/Damping.kt` | `NotifyAfter` and `damp`: outages held until they have lasted the Settings delay |
 | `data/WidgetContent.kt` | `WidgetScope` and `widgetContent`: a widget's headline and rows for everything, one group or the servers |
-| `data/Watch.kt` | `WatchSnapshot` (the Data Layer path, key and JSON), `watchSummary` and `watchComplication`: what the watch tile and complication show; `phoneSnapshotStale` and `watchShown`: when the watch fetches the public status itself and which copy it shows |
-| `Watch.kt` | sends each new snapshot to the watch over the Wearable Data Layer |
-| `wear/.../StatusTile.kt`, `StatusComplication.kt`, `SnapshotListener.kt`, `Snapshots.kt`, `WatchFetchWorker.kt`, `StatusActivity.kt`, `ServiceActivity.kt` | the watch app: its tile, its complication, receiving snapshots, its saved copies, its own fetch while the phone's snapshot is stale, its list screen, a service's screen |
+| `data/Watch.kt` | `WatchSnapshot` (the Data Layer path, key and JSON), `watchSummary` and `watchComplication`: what the watch tile and complication show; `forWatch`: what of a snapshot the watch keeps; `WatchSignIn`: the Data Layer item carrying the phone's sign-in; `phoneSnapshotStale` and `watchShown`: when the watch fetches the status itself and which copy it shows |
+| `Watch.kt` | sends each new snapshot to the watch over the Wearable Data Layer, with the status page's sign-in (`sendSignIn`) |
+| `wear/.../StatusTile.kt`, `StatusComplication.kt`, `SnapshotListener.kt`, `Snapshots.kt`, `SignIn.kt`, `WatchFetchWorker.kt`, `StatusActivity.kt`, `ServiceActivity.kt` | the watch app: its tile, its complication, receiving snapshots and the phone's sign-in, its saved copies, its copy of the phone's sign-in, its own fetch while the phone's snapshot is stale, its list screen, a service's screen |
 | `data/TileContent.kt` | `tileContent`: the tile's subtitle and level, from the Everything widget's content |
 | `StatusTileService.kt` | the Quick Settings tile: reads the saved snapshot, opens the app or its Settings |
 | `widget/WidgetConfigActivity.kt` | the screen that chooses what one widget shows; `WidgetStore` keeps the choice per widget |
@@ -711,7 +723,7 @@ and notifications do. The phone and watch share the same drawables, written from
 ## Tests
 
 `./tests/run-tests.sh` runs `:core`'s unit tests and `verifyRoborazziDebug` (`:app`'s and `:wear`'s `testDebugUnitTest` with screenshot
-comparison): JVM tests, no device needed, including the screen and screenshot tests below. The watch's are `WatchScreensTest`, with goldens in `wear/src/test/screenshots`.
+comparison): JVM tests, no device needed, including the screen and screenshot tests below. The watch's are `WatchScreensTest`, with goldens in `wear/src/test/screenshots`, and `SignInTest` (keeping and clearing the phone's sign-in).
 The `data/` tests live in `core/src/test`, with the JSON fixtures in
 `core/src/test/resources` (the app's screen tests read the same files). `StatusApiTest` parses `status-sample.json`, a saved signed-out
 answer from the live API, and checks that unknown fields are ignored, the backup line parses and follows the time setting, the figures the hub marks for bold are kept, and the mail test and sub-checks parse with or without them (and with no time) and read as the page writes them. `ProblemsTest`

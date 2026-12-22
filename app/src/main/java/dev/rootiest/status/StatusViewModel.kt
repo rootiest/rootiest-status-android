@@ -101,11 +101,15 @@ class StatusViewModel(app: Application) : AndroidViewModel(app) {
             _state.update { it.copy(error = "Sign-in did not finish. Try again.") }
             return
         }
+        // the watch gets it at once, not only after the refresh succeeds
+        viewModelScope.launch { Watch.sendSignIn(getApplication(), auth.credentials()) }
         refresh()
     }
 
     fun signOut() {
         auth.signOut()
+        // the watch drops its copy even if the refresh fails
+        viewModelScope.launch { Watch.sendSignIn(getApplication(), null) }
         refresh()
     }
 

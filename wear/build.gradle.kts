@@ -1,5 +1,5 @@
 // The Wear OS app: a tile with the overall status and what is wrong, and a screen with the full list. It gets each snapshot
-// from the phone app over the Wearable Data Layer, and fetches the public status itself only while the phone's is stale
+// from the phone app over the Wearable Data Layer, and fetches the status itself (with the phone's sign-in) only while the phone's is stale
 // (docs/README.md, "Wear OS").
 plugins {
     alias(libs.plugins.android.application)
