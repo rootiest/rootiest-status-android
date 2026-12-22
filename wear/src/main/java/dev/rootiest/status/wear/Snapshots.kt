@@ -14,7 +14,7 @@ import java.io.File
 import java.time.Instant
 import kotlinx.coroutines.tasks.await
 
-// The watch's copies: the phone's last snapshot, and the public status the watch fetched itself while the phone's was stale
+// The watch's copies: the phone's last snapshot, and the status the watch fetched itself while the phone's was stale
 // (WatchFetchWorker). SnapshotListener saves each phone snapshot as it arrives; before the first arrives (a new install), the
 // Data Layer item the phone left is read once. Which of the two is shown is watchShown in data/Watch.kt.
 object Snapshots {
@@ -37,7 +37,7 @@ object Snapshots {
         redraw(context)
     }
 
-    // the public status the watch fetched itself
+    // the status the watch fetched itself (with the phone's sign-in, or the public view without one)
     fun saveFetched(context: Context, view: StatusView) {
         fetchedCache(context).save(view)
         redraw(context)

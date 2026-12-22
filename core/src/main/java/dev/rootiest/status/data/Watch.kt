@@ -15,16 +15,28 @@ object WatchSnapshot {
 
     fun encode(view: StatusView): String = json.encodeToString(view.forWatch())
 
-    private fun StatusView.forWatch(): StatusView {
-        val messages = recentMessages().toSet()
-        return copy(
-            Events = Events?.filter { it in messages || it.Kind == "service" },
-            Hosts = Hosts?.map { it.copy(Note = "", Vitals = "", Net = "", NetDetail = "", VitalsRich = emptyList(), NetRich = emptyList(), NetDetailRich = emptyList()) },
-            Groups = Groups.map { g -> g.copy(Services = g.Services.map { it.copy(Bar = emptyList(), Spark = Spark(), Runs = emptyList(), UptimeRich = emptyList()) }) },
-        )
-    }
-
     fun decode(text: String): StatusView? = runCatching { json.decodeFromString<StatusView>(text) }.getOrNull()
+}
+
+// Only what the watch shows: what the phone sends, and what the watch keeps of its own fetch.
+fun StatusView.forWatch(): StatusView {
+    val messages = recentMessages().toSet()
+    return copy(
+        Events = Events?.filter { it in messages || it.Kind == "service" },
+        Hosts = Hosts?.map { it.copy(Note = "", Vitals = "", Net = "", NetDetail = "", VitalsRich = emptyList(), NetRich = emptyList(), NetDetailRich = emptyList()) },
+        Groups = Groups.map { g -> g.copy(Services = g.Services.map { it.copy(Bar = emptyList(), Spark = Spark(), Runs = emptyList(), UptimeRich = emptyList()) }) },
+    )
+}
+
+// How the phone hands its status-page sign-in to the watch app, so the watch's own fetch (while the phone is away) gets the
+// signed-in view too: one Data Layer item at PATH with the token under TOKEN and its proof under PROOF. The phone replaces it
+// after each good fetch and deletes it on signing out; the watch keeps the pair in its own AuthStore.forStatus. The hub only
+// checks that the proof matches the token, not which device sends them, so the watch needs no sign-in of its own; the copy
+// runs out with the phone's, and the hub's signout-all ends both.
+object WatchSignIn {
+    const val PATH = "/sign-in"
+    const val TOKEN = "token"
+    const val PROOF = "proof"
 }
 
 // What the watch's tile shows: the Everything widget's level and headline, its first few rows of what is wrong, and the recent
@@ -77,11 +89,11 @@ fun StatusView.watchComplication(): WatchComplication {
     )
 }
 
-// How old the phone's snapshot may get before the watch fetches the public status itself (out of Bluetooth range, the phone off,
+// How old the phone's snapshot may get before the watch fetches the status itself (out of Bluetooth range, the phone off,
 // or no Google Play services). Twice the phone's 15-minute job, so a phone in range keeps the watch from fetching at all.
 val WATCH_STALE_AFTER: Duration = Duration.ofMinutes(30)
 
-// Whether the watch should fetch the public status itself: no snapshot from the phone, one whose time does not parse, or one
+// Whether the watch should fetch the status itself: no snapshot from the phone, one whose time does not parse, or one
 // made more than staleAfter before now. A time ahead of now (the watch's clock was set back) counts as stale too, or the watch
 // would never fetch until the phone came back.
 fun phoneSnapshotStale(phone: StatusView?, now: Instant, staleAfter: Duration = WATCH_STALE_AFTER): Boolean {
@@ -94,7 +106,8 @@ fun phoneSnapshotStale(phone: StatusView?, now: Instant, staleAfter: Duration = 
 enum class WatchSource { Phone, Watch }
 
 data class WatchShown(val view: StatusView, val source: WatchSource) {
-    // the list's line saying the watch fetched it itself: the public view, so no Servers section even when the phone is signed in
+    // the list's line saying the watch fetched it itself, and that it is the public view (no Servers section) when the phone
+    // has not handed the watch its sign-in (WatchSignIn)
     val sourceNote: String?
         get() = when (source) {
             WatchSource.Phone -> null

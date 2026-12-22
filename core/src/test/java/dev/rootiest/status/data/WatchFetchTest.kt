@@ -8,7 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// When the watch fetches the public status itself, and which snapshot it then shows.
+// When the watch fetches the status itself, and which snapshot it then shows.
 class WatchFetchTest {
     private val now = Instant.parse("2026-11-09T12:00:00Z")
     private fun made(minutesAgo: Long, hosts: List<HostView>? = listOf(HostView("Atlas", "healthy"))) =
@@ -80,5 +80,22 @@ class WatchFetchTest {
     fun theListSaysAWatchFetchIsThePublicView() {
         assertNull(WatchShown(made(0), WatchSource.Phone).sourceNote)
         assertEquals("From the watch: public view, no servers", WatchShown(public(0), WatchSource.Watch).sourceNote)
+    }
+
+    // with the phone's sign-in the watch's own fetch has the Servers section, so it is not called the public view
+    @Test
+    fun aSignedInWatchFetchIsNotCalledPublic() {
+        assertEquals("From the watch", WatchShown(made(0), WatchSource.Watch).sourceNote)
+    }
+
+    // the watch keeps of its own signed-in fetch only what the phone would have sent
+    @Test
+    fun theWatchsOwnFetchIsTrimmedAsThePhonesSnapshotIs() {
+        val full = made(0, hosts = listOf(HostView("Atlas", "healthy", Vitals = "memory 56% free", Net = "internet 6 ms")))
+            .copy(Groups = listOf(GroupView("Code", listOf(ServiceView(Name = "Gitea", State = "up", Bar = listOf(BarCell("d", "ok", "t")))))))
+        val kept = full.forWatch()
+        assertEquals(WatchSnapshot.decode(WatchSnapshot.encode(full)), kept)
+        assertEquals(emptyList<BarCell>(), kept.Groups[0].Services[0].Bar)
+        assertEquals("", kept.Hosts!!.single().Vitals)
     }
 }
