@@ -2,6 +2,7 @@ package dev.rootiest.status.data
 
 import java.time.Instant
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -64,6 +65,19 @@ class WatchTest {
         assertEquals("Notice: text a", ok.watchSummary().detail())
         val bad = view.copy(Now = now, Events = listOf(message("a"), message("b")))
         assertEquals("Gitea: down\nGists: down\nand 2 more\n2 messages", bad.watchSummary().detail())
+    }
+
+    @Test
+    fun aMessagesTitleAndLinkStayOnThePhone() {
+        val ask = message("deploy-ask-1-app").copy(Title = "Approve a deploy", Link = "https://hermes.rootiest.dev/r/1", Notify = true)
+        val sent = WatchSnapshot.encode(StatusView(Now = now, Level = "ok", Headline = "All up", Events = listOf(ask)))
+        assertFalse(sent, "hermes" in sent)
+        assertEquals("Notice: text deploy-ask-1-app", WatchSnapshot.decode(sent)!!.watchSummary().detail())
+        // what the watch fetched itself has them, and is read all the same
+        val fetched = StatusApi().parse(
+            """{"Now":"$now","Level":"ok","Headline":"All up","Groups":[],"Events":[{"At":"$now","Kind":"message","Subject":"Notice","Detail":"d","Ref":"a","Title":"t","Link":"https://hermes.rootiest.dev/r/1"}]}""",
+        )
+        assertEquals("Notice: d", fetched.forWatch().watchSummary().detail())
     }
 
     @Test

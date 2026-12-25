@@ -2,6 +2,9 @@ package dev.rootiest.status.data
 
 import java.time.Instant
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MessagesTest {
@@ -50,5 +53,55 @@ class MessagesTest {
     @Test fun oldNewsIsNotNotified() {
         val old = message("a", at = "2026-11-07T11:00:00Z", notify = true)
         assertEquals(emptyList<Event>(), view(old).newNotices(emptySet(), now))
+    }
+
+    @Test fun aMessageIsHeadedWithItsTitleOrItsSeverity() {
+        assertEquals("Approve a deploy", message("a").copy(Title = "Approve a deploy").heading)
+        assertEquals("Warning", message("a").heading)
+    }
+
+    @Test fun deployMessagesAreToldByTheirId() {
+        assertTrue(message("deploy-ask-0123456789abcdef0123456789abcdef-app").isDeploy)
+        assertTrue(message("deploy-end-0123456789abcdef0123456789abcdef-app").isDeploy)
+        assertFalse(message("redeploy-1234").isDeploy)
+        assertFalse(message("0123456789abcdef").isDeploy)
+    }
+
+    @Test fun theApprovalPageIsAUsableLink() {
+        for (link in listOf("https://hermes.rootiest.dev/r/0a1b2c", "https://hermes.rootiest.dev", "https://hermes.rootiest.dev:443/r/0a1b2c?x=1")) {
+            assertEquals(link, usableLink(link))
+            assertEquals(link, message("a").copy(Link = link).page)
+        }
+    }
+
+    @Test fun anythingElseIsTreatedAsNoLink() {
+        val refused = listOf(
+            "http://hermes.rootiest.dev/r/1", // not https
+            "HTTPS://evil.example/r/1",
+            "https://status.rootiest.dev/r/1", // the hub takes these; the app opens Hermes alone
+            "https://rootiest.dev/r/1",
+            "https://hermes.rootiest.dev.evil.example/r/1",
+            "https://xhermes.rootiest.dev/r/1",
+            "https://hermes.rootiest.dev./r/1",
+            "https://hermes.rootiest.dev:8443/r/1",
+            "https://hermes.rootiest.dev@evil.example/r/1", // the name before an @ is a user name
+            "https://hermes.rootiest.dev:443@evil.example/r/1",
+            "https://user@hermes.rootiest.dev/r/1",
+            "https://@hermes.rootiest.dev/r/1",
+            "https://evil.example\\@hermes.rootiest.dev/r/1", // a browser reads the backslash as a slash
+            "https://evil.example/https://hermes.rootiest.dev/r/1",
+            "https://evil.example#@hermes.rootiest.dev/r/1",
+            " https://hermes.rootiest.dev/r/1",
+            "https://hermes.rootiest.dev/r/1\nhttps://evil.example",
+            "//hermes.rootiest.dev/r/1",
+            "hermes.rootiest.dev/r/1",
+            "https:hermes.rootiest.dev/r/1",
+            "javascript:alert(1)",
+            "intent://hermes.rootiest.dev/#Intent;scheme=https;end",
+            "",
+        )
+        for (link in refused) assertNull(link, usableLink(link))
+        assertNull(usableLink(null))
+        assertNull(message("a").page)
     }
 }

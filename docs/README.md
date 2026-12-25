@@ -68,7 +68,10 @@ The app shows the same snapshot as [status.rootiest.dev](https://status.rootiest
 **Messages** are what someone posted on the status page's Recent events list: the newest five
 of the last week that this viewer may read, with their severity and time, and for staff who
 each is for. The newest is above Servers, under **Latest message**, and the others are at the
-end of the list, under **Earlier messages**. Withdrawing one removes it at the next refresh. A list at its top stays there and shows a new message at once; one scrolled further down keeps its place.
+end of the list, under **Earlier messages**. One posted with a title (the hub's `Title`) shows it in place of the severity's
+name, which the dot's color still says. One with a page the app may open (see **A message's page** under
+[Notifications and the background job](#notifications-and-the-background-job)) ends with "Open hermes.rootiest.dev", and a tap anywhere on it opens that page: a deploy
+waiting for an approval can be opened from the list as well as from its notification. Withdrawing one removes it at the next refresh. A list at its top stays there and shows a new message at once; one scrolled further down keeps its place.
 
 Section titles (Latest message, Servers, each group, then Earlier messages) stick below the headline while their rows
 scroll, until the next section's title pushes them off. The headline is fixed above
@@ -165,10 +168,25 @@ token (signed by the hub, only read here); the picture is kept only when it is o
 `auth.rootiest.dev`, as the hub's own check, and loaded with Coil, in memory only, so a picture
 changed on RootiestID (same address) shows from the next start of the app. A
 sign-in lasts 14 days, the hub's `STATUS_SESSION_TTL`; once it expires, or after the
-hub's `signout-all`, the app shows the public view again and the menu offers **Sign in**
-(after `signout-all` the name stays until the token's own expiry, but the view is
-public). Notifications then include servers too; a server first seen after signing in
+hub's `signout-all`, the app shows the public view again and the menu offers **Sign in**.
+While signed in, notifications include servers too; a server first seen after signing in
 is not reported as a change.
+
+**When a sign-in ends** on its own, the app says so once, since nothing meant for that person
+arrives from then on, a deploy to approve included. The background job posts "Your sign-in has
+ended" on the Messages channel (`Notifier.signInEnded`), and tapping it opens the app, where the account menu
+offers **Sign in**. It is not said again until they have signed in again, which also takes the
+notification down. Someone who never signed in, or who signed out, is never told
+(`AuthStore.ended`, `endTold`). A sign-in has ended when:
+
+- the token has expired; or
+- the hub no longer counts it. The hub never refuses such a token: it answers it as it answers the public, without saying so.
+  So the app compares the answer with what the sign-in should get (`TokenInfo.refusedBy`, noted
+  by `AuthStore.answered` after each fetch by the app or the background job): a token made for staff whose answer is not for
+  staff (`Admin` false), or anyone's that no longer gets the Servers section it got before (`ShowServers`).
+  For someone who gets neither the staff view nor the servers the two answers can look the same, so only the expiry
+  counts. The app keeps sending such a token, because each of the hub's hosts keeps its own record of who was signed out: when an
+  answer counts it again, the name is back.
 
 ## Account menu and settings
 
@@ -438,7 +456,8 @@ stale it fetches the status itself, with the phone's sign-in (see **When the pho
   backup, the mail test, Gmail test and mail reports only while they are yellow, address and recent changes. In the list a
   card's parts follow its row, marked "└", and the card's row says the worst state among them. A snapshot has to fit a 100 KB Data
   Layer item, so `WatchSnapshot.encode` leaves out the 90-day uptime bars, the response-time charts, the servers'
-  notes, vitals and internet lines, the test charts, and every event but the recent messages and the services' changes.
+  notes, vitals and internet lines, the test charts, every event but the recent messages and the services' changes, and the messages' titles and links (the
+  watch heads a message with its severity and opens no pages).
 - **Installing**: the watch APK is `wear-rootiest-status-<version>.apk` on each release.
   Sideload it with adb over Wi-Fi: on the watch turn on Developer options (tap Build
   number seven times), then Wireless debugging; pair with
@@ -481,15 +500,26 @@ to arrive; ntfy remains the fast path.
   were posted to be notified (`hermes status post --notify yes`, `Notify` in the snapshot), once
   each, and only within a day of being posted, so a phone back after a long time away or an
   account that has just signed in is not told about old news. Nothing is posted on the first run.
-  What was seen is kept in `seen-messages.json`. When a message is withdrawn the hub wakes the app,
+  What was seen is kept in `seen-messages.json`. The notification is headed with the message's title, or its
+  severity when it has none. When a message is withdrawn, or its time is up, the hub wakes the app,
   which drops it from the list and takes down its notification if it is still open.
-- Notifications go to one of four channels (`Notifier.kt`), so the phone's own settings
-  can treat them apart: "Messages" (default importance), "Outages" (high importance: sound and a heads-up banner), for
+- **A message's page.** A message can carry a link (the hub's `Link`): Hermes posts one when a deploy waits for an approval, to the page
+  where it is approved with a passkey. Tapping that notification opens the page in a Custom Tab of the phone's default browser, whichever that
+  is (`openPage` in `Links.kt`). The tab is a task of its own, so swiping the app away does not close a half-done approval, and with no browser on
+  the phone the app says so. The notification stays after the tap, unlike every other one, until the message is withdrawn or
+  its time is up, so the page is still at hand if the first try is given up.
+  - The app opens only `https://hermes.rootiest.dev/...`, with that exact host, the default port and no user name (`usableLink` in
+    `data/Messages.kt`). Any other link counts as none: the message is shown without it, and its notification opens the app.
+  - The tap goes through `MainActivity` with the link as an extra (`EXTRA_LINK`), used once, so neither a rotation nor coming back from
+    the recent apps opens the page again. Any app can start `MainActivity`, so the link is checked again there.
+- Notifications go to one of five channels (`Notifier.kt`), so the phone's own settings
+  can treat them apart: "Messages" (default importance), "Deploys" (high importance) for messages about a deploy, one waiting for an approval or how it ended
+  (those whose id, the hub's `Ref`, starts with `deploy-`), "Outages" (high importance: sound and a heads-up banner), for
   "Gitea is down / was up" and any other move away from green, "Recoveries" (low:
   silent, in the shade only), for "Gitea is back up / was down", and "Support replies"
   (default importance; see [Support tickets](#support-tickets)). Each name has one
-  notification id across the first two, so a recovery replaces the down notification. Tapping
-  one opens the app. The channels are created on every app start, so they show in the
+  notification id across outages and recoveries, so a recovery replaces the down notification. Tapping
+  one opens the app, except as said above and for a support reply. The channels are created on every app start, so they show in the
   phone's settings before the first change; the single "Service changes" channel of
   1.3.0 and earlier is deleted then.
 - On Android 13 and later the app asks for notification permission on first launch.
@@ -542,7 +572,12 @@ it and sends it to the hub (`POST /app/push`) on every run of the job, so the ho
 serving the page learns it soon after a failover. After each alert the hub posts
 `refresh` to every address; the ntfy app hands it to `StatusPushService`, which queues
 the job at once (expedited on Android 12+). The support desk posts `ticket <id>` to the same
-address instead (see [Support tickets](#support-tickets)), which goes to `SupportReplyWorker`. The message carries no data and is not
+address instead (see [Support tickets](#support-tickets)), which goes to `SupportReplyWorker`. A phone that a push has just woken often has
+no working network yet, and nothing repeats a push, so a run started by one tries the fetch again for about 20 seconds
+(`persistently` in `data/Retry.kt`: after 1, 3, 6 and 8 seconds) before it gives up. It does so inside the run rather than with WorkManager's own
+retry, because these runs are queued one after another and a retried one would hold up the next push's. Each try is made with the sign-in kept at that
+moment, so one after the person signed out is the public's. A scheduled run
+still tries once. The message carries no data and is not
 encrypted (the connector logs "Could not decrypt message, trying with plain text"), so
 each run fetches what its viewer may see. Runs take turns (a lock), so a push arriving
 during the periodic run cannot notify a change twice. Without a distributor, or with the
@@ -635,7 +670,9 @@ Two modules, package `dev.rootiest.status`, Kotlin with Jetpack Compose and Mate
 | `data/Problems.kt` | what counts as a problem: what the widget lists, and the list arranged by the Service list setting |
 | `data/StatusCache.kt` | the last good snapshot, saved for the widget and the tile |
 | `data/Settings.kt` | `Appearance`, `ServiceListMode`, `RefreshInterval` and `SettingsStore` (the saved settings: appearance, service list, interval, muted names) |
-| `data/Auth.kt` | proof and challenge, reading a token, `AuthStore` (a saved sign-in: `forStatus`, `forSupport`) |
+| `data/Messages.kt` | the messages in a snapshot: which the list shows, which are notified, which are gone; a message's heading and page (`usableLink`) |
+| `data/Retry.kt` | `persistently`: a call tried again for a while, for the fetch after a push |
+| `data/Auth.kt` | proof and challenge, reading a token, `AuthStore` (a saved sign-in: `forStatus`, `forSupport`) and whether it has ended |
 | `data/Tickets.kt` | the support desk's ticket models and `SupportApi` (list, thread, form, create, reply, close; the email path; `SignInNeeded`, `DeskRefused`), and `deskLink` (an emailed link the app opens) |
 | `SupportViewModel.kt` | `SupportUiState`: the desk's sign-in, the ticket list, the open thread, sending replies, closing and opening tickets |
 | `ui/SupportScreen.kt` | Support: the ticket list (or the sign-in prompt) and a ticket's thread with its reply box |
@@ -656,12 +693,13 @@ Two modules, package `dev.rootiest.status`, Kotlin with Jetpack Compose and Mate
 | `data/TileContent.kt` | `tileContent`: the tile's subtitle and level, from the Everything widget's content |
 | `StatusTileService.kt` | the Quick Settings tile: reads the saved snapshot, opens the app or its Settings |
 | `widget/WidgetConfigActivity.kt` | the screen that chooses what one widget shows; `WidgetStore` keeps the choice per widget |
-| `Notifier.kt` | the two notification channels, permission and channel checks, the phone's settings pages, posting with a Mute button |
+| `Notifier.kt` | the notification channels, permission and channel checks, the phone's settings pages, posting with a Mute button or a message's page |
+| `Links.kt` | `openPage`: a message's page in a Custom Tab |
 | `MuteReceiver.kt` | a notification's Mute button: mutes the name and clears the notification |
 | `Battery.kt` | the app's battery setting (restricted, optimized, unrestricted) and the page that changes it |
 | `Push.kt` | `StatusPushService` (UnifiedPush events), the saved push address and last push time, `pushStatus` |
 | `ui/theme/Theme.kt` | Catppuccin Mocha and Latte palettes, the current one (`palette`), Material colour schemes, state colours |
-| `MainActivity.kt` | edge-to-edge activity that hosts the screen; applies the appearance setting |
+| `MainActivity.kt` | edge-to-edge activity that hosts the screen; applies the appearance setting; takes what a link or a notification asks to open |
 
 Navigation uses Navigation 3: the back stack is a list of `@Serializable` keys that
 survives process death. Screens slide horizontally on open, back and the back gesture
@@ -728,7 +766,7 @@ The `data/` tests live in `core/src/test`, with the JSON fixtures in
 `core/src/test/resources` (the app's screen tests read the same files). `StatusApiTest` parses `status-sample.json`, a saved signed-out
 answer from the live API, and checks that unknown fields are ignored, the backup line parses and follows the time setting, the figures the hub marks for bold are kept, and the mail test and sub-checks parse with or without them (and with no time) and read as the page writes them. `ProblemsTest`
 covers what the widget lists and the Service list arrangements, `CardsTest` how parts join their cards (the card's state, a part
-without its card, older hubs, arranging a card as one), the chart's means and the new fields parsing, `ChangesTest` what counts as a change and muting, `DampingTest` the outage delay, `TimesTest` the time formats and strftime fields, `WidgetContentTest` what each widget choice shows, `SupportTest` what Report an issue fills in, `AuthTest` the challenge (the same test vector as rootiest-hub's) and reading a token, `GuestTest` the email path (which links the app takes, each request's JSON, and the desk's real answers in `support-guest-*.json`: its guest form, a refusal, a used link with its token, and a used-up link), `TicketsTest` the support desk's answers (`support-tickets.json`, `support-thread.json`, `support-form.json` and the refusal `support-422.json`, written by rootiest-hub's own API handlers), how the client sends the sign-in and each request's JSON, and how it reads refusals, `MarkdownTest` how messages are drawn and which links open. `LookupsTest` runs
+without its card, older hubs, arranging a card as one), the chart's means and the new fields parsing, `ChangesTest` what counts as a change and muting, `DampingTest` the outage delay, `TimesTest` the time formats and strftime fields, `WidgetContentTest` what each widget choice shows, `SupportTest` what Report an issue fills in, `MessagesTest` which messages are listed, notified and gone, and which links the app opens, `RetryTest` when a failed fetch is tried again, `AuthTest` the challenge (the same test vector as rootiest-hub's), reading a token and which answers show that the hub no longer counts it, `GuestTest` the email path (which links the app takes, each request's JSON, and the desk's real answers in `support-guest-*.json`: its guest form, a refusal, a used link with its token, and a used-up link), `TicketsTest` the support desk's answers (`support-tickets.json`, `support-thread.json`, `support-form.json` and the refusal `support-422.json`, written by rootiest-hub's own API handlers), how the client sends the sign-in and each request's JSON, and how it reads refusals, `MarkdownTest` how messages are drawn and which links open. `LookupsTest` runs
 the `data/Lookups.kt` functions against the same fixture (it relies on the fixture's
 Notes outage on 2026-10-27, so keep an answer with a service event when refreshing it). Refresh the
 fixture when the API changes:
@@ -744,12 +782,20 @@ JVM with Robolectric and check what is on screen with Compose's test rule
 (`createComposeRule()`), so they run in the same `testDebugUnitTest` with no device or
 emulator. `StatusScreenTest` covers the status list: signing in shows the Servers section at
 the top (#32), Problems only with nothing down says so, a section's title sticks while its rows
-scroll, Mail's sub-checks (a down one with why) and mail test show under it, a part is drawn once inside its card and opens itself, and a failed refresh keeps the list under its error banner. `SupportScreenTest`
+scroll, a message with a page opens it from anywhere on its row while one with another site's link opens nothing, Mail's sub-checks (a down one with why) and mail test show under it, a part is drawn once inside its card and opens itself, and a failed refresh keeps the list under its error banner. `SupportScreenTest`
 covers Support: the sign-in prompt and its link to create a RootiestID, no tickets, the list with whose turn it is, a thread with its
 Markdown drawn and staff replies from Rootiest Support, the reply box (its text kept until the
 desk takes the reply), closing, and the new-ticket form (Report an issue's prefill, the desk's
 refusals, a hidden service left out), and the email path: the prompt's **Contact us by email**, who is signed in, the guest form
 sending the address with the ticket, asking for a sign-in link, "check your inbox", a guest's new tickets always emailing replies, and Support's own Sign out.
+
+Beside them, `NotifierTest` checks the messages' notifications (channel, heading, what a tap opens, which stay), `OpenPageTest` a message's page (taken
+once from the intent, the Custom Tab, no browser), `SignInEndedTest` when a sign-in has ended, and `RefreshWorkerTest` runs the background job itself, with
+WorkManager's `work-testing` and an HTTP client that answers from the test: a push outlives a failed fetch, each try goes out with the sign-in of that moment, a settled
+deploy's notification goes, and an ended sign-in is told once. `MainActivityTest` starts the activity itself: a message's page opens once, turning the phone included,
+another app's link does not, and signing in takes down the notification that it had ended. `StatusViewModelTest` checks that the account menu follows
+what the background job learns of the sign-in. Both classes fetch from the live address on their own, so these two tests use the `Offline` rule, which sends every request
+nowhere.
 
 To write one, give the screen a fixed state (`StatusScreen` takes a whole `StatusUiState`, so no
 view model or network is involved), wrap it in `RootiestTheme`, then find nodes by their text
@@ -760,7 +806,7 @@ Check that a new test fails when the behaviour it guards is broken.
 ### Screenshot tests
 
 `ScreenshotTest` draws the status list (signed out and signed in as staff with a server and a
-service in trouble, dark and light), the history screen (a service's in dark, the servers' with a line hidden in light, from made-up series), the Notes detail screen, Mail and Webmail with a sub-check down and a failed mail test (the list and Mail's detail screen), Settings, Support (the ticket list, a thread, the new-ticket form as Report an issue fills it, the sign-in prompt, and the email path: its form, "check your inbox", and a guest's list), and the widget (each
+service in trouble, dark and light), the history screen (a service's in dark, the servers' with a line hidden in light, from made-up series), the Notes detail screen, a deploy waiting for an approval over one that ended, Mail and Webmail with a sub-check down and a failed mail test (the list and Mail's detail screen), Settings (with notifications off, and with them on), Support (the ticket list, a thread, the new-ticket form as Report an issue fills it, the sign-in prompt, and the email path: its form, "check your inbox", and a guest's list), and the widget (each
 choice: everything, the servers, one group, and the small layout) and compares them with the
 golden images in `app/src/test/screenshots/`, using [Roborazzi](https://github.com/takahirom/roborazzi).
 `./tests/run-tests.sh` runs `verifyRoborazziDebug`, which is `testDebugUnitTest` with the

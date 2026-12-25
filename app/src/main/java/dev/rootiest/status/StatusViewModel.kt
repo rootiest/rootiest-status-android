@@ -31,7 +31,7 @@ data class StatusUiState(
     val view: StatusView? = null, // the last good answer, kept on screen while refreshing or after an error
     val loading: Boolean = false,
     val error: String? = null,
-    val signedInAs: String? = null, // the RootiestID display name, or null when signed out (or the sign-in expired)
+    val signedInAs: String? = null, // the RootiestID display name, or null when signed out (or the sign-in ended: AuthStore.whoAmI)
     val picture: String? = null, // their RootiestID profile picture, or null when they have none or are signed out
     val viewFor: String? = null, // who view was fetched as (signedInAs then), so the list can start over when that changes
 )
@@ -64,7 +64,10 @@ class StatusViewModel(app: Application) : AndroidViewModel(app) {
         refresh()
         // a push or a scheduled run has fetched: show it, with no second fetch and no spinner
         viewModelScope.launch {
-            StatusUpdates.latest.collect { update -> _state.update { it.withBackground(update, auth.signedInAs()) } }
+            StatusUpdates.latest.collect { update ->
+                // the run may have found that the sign-in is over: the account menu then offers Sign in again
+                _state.update { it.withBackground(update, auth.signedInAs()).copy(signedInAs = auth.signedInAs(), picture = auth.picture()) }
+            }
         }
     }
 
@@ -73,12 +76,13 @@ class StatusViewModel(app: Application) : AndroidViewModel(app) {
     // A new refresh cancels the one in flight, so an answer fetched before a sign-in (or sign-out) never lands last.
     fun refresh() {
         fetching?.cancel()
-        val who = auth.signedInAs()
-        _state.update { it.copy(loading = true, error = null, signedInAs = who, picture = auth.picture()) }
+        val signIn = auth.credentials()
+        _state.update { it.copy(loading = true, error = null, signedInAs = auth.signedInAs(), picture = auth.picture()) }
         fetching = viewModelScope.launch {
             try {
                 val view = api.fetch()
-                _state.update { it.copy(view = view, viewFor = who, loading = false) }
+                val who = auth.answered(signIn, view)
+                _state.update { it.copy(view = view, viewFor = who, loading = false, signedInAs = auth.signedInAs(), picture = auth.picture()) }
                 // the widget and the tile show what the app just saw
                 StatusCache(getApplication()).save(view)
                 StatusWidget().updateAll(getApplication())
@@ -101,6 +105,7 @@ class StatusViewModel(app: Application) : AndroidViewModel(app) {
             _state.update { it.copy(error = "Sign-in did not finish. Try again.") }
             return
         }
+        Notifier.dismissSignInEnded(getApplication())
         // the watch gets it at once, not only after the refresh succeeds
         viewModelScope.launch { Watch.sendSignIn(getApplication(), auth.credentials()) }
         refresh()

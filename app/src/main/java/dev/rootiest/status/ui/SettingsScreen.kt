@@ -173,6 +173,10 @@ private fun NotificationsCard(system: SystemState, context: Context, mutedCount:
             context.startActivity(Notifier.settingsIntent(context, Channel.Messages))
         }
         Divider()
+        SettingRow("Deploys", channelSummary(system, Channel.Deploys, "One is waiting for your approval, or has ended"), R.drawable.ic_tabler_rocket) {
+            context.startActivity(Notifier.settingsIntent(context, Channel.Deploys))
+        }
+        Divider()
         SettingRow("Support replies", channelSummary(system, Channel.SupportReplies, "Support replied to or closed one of your tickets"), R.drawable.ic_tabler_messages) {
             context.startActivity(Notifier.settingsIntent(context, Channel.SupportReplies))
         }

@@ -18,6 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.rootiest.status.data.Appearance
 import dev.rootiest.status.data.deskLink
 import dev.rootiest.status.data.isHistoryLink
+import dev.rootiest.status.data.usableLink
 import dev.rootiest.status.ui.RootiestApp
 import dev.rootiest.status.ui.theme.RootiestTheme
 import dev.rootiest.status.widget.RefreshWorker
@@ -92,6 +93,8 @@ class MainActivity : ComponentActivity() {
             intent.removeExtra(EXTRA_TICKET) // once, not again after a rotation
             support.requestOpen(it)
         }
+        // a message's notification with a page of its own (a deploy to approve): open it
+        takeLink(intent)?.let { openPage(this, it) }
         val uri = intent.data ?: return
         // a link to the support desk's email path, which Android opened here (App Links in the manifest): once, not again after a rotation.
         // A link to the status page just opens the app.
@@ -116,6 +119,18 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val ACTION_SUPPORT = "dev.rootiest.status.action.SUPPORT" // the Support shortcut (res/xml/shortcuts.xml)
         const val EXTRA_TICKET = "dev.rootiest.status.TICKET" // a support ticket to open (Notifier.ticket)
+
+        const val EXTRA_LINK = "dev.rootiest.status.LINK" // a message's page to open (Notifier.messages)
+
+        // The page the intent asks to open, once: the extra is removed, so a rotation does not open it again. A task brought back from the recent apps gets the
+        // intent it began with a second time, extra included, so that one is passed over. Other apps can start this activity with any extra they
+        // like, so the link is checked again here.
+        internal fun takeLink(intent: Intent): String? {
+            val link = intent.getStringExtra(EXTRA_LINK) ?: return null
+            intent.removeExtra(EXTRA_LINK)
+            if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+            return usableLink(link)
+        }
 
         // the scrims enableEdgeToEdge puts behind three-button navigation by default
         private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
