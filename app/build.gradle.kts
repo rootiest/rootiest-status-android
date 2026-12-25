@@ -106,6 +106,7 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    testImplementation(libs.work.testing) // runs the background job itself, on answers made up by the test
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
     // newer than the one ui-test brings, whose idling check calls an InputManager method Android 16 removed

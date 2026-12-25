@@ -24,7 +24,7 @@ class StatusPushService : PushService() {
     override fun onMessage(message: PushMessage, instance: String) {
         prefs(this).edit { putLong("last-push", System.currentTimeMillis()) }
         val ticket = ticketPush(message.content.decodeToString())
-        if (ticket != null) SupportReplyWorker.enqueue(this, ticket) else RefreshWorker.runNow(this)
+        if (ticket != null) SupportReplyWorker.enqueue(this, ticket) else RefreshWorker.runNow(this, pushed = true)
     }
 
     override fun onRegistrationFailed(reason: FailedReason, instance: String) {

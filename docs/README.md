@@ -557,7 +557,11 @@ it and sends it to the hub (`POST /app/push`) on every run of the job, so the ho
 serving the page learns it soon after a failover. After each alert the hub posts
 `refresh` to every address; the ntfy app hands it to `StatusPushService`, which queues
 the job at once (expedited on Android 12+). The support desk posts `ticket <id>` to the same
-address instead (see [Support tickets](#support-tickets)), which goes to `SupportReplyWorker`. The message carries no data and is not
+address instead (see [Support tickets](#support-tickets)), which goes to `SupportReplyWorker`. A phone that a push has just woken often has
+no working network yet, and nothing repeats a push, so a run started by one tries the fetch again for about 20 seconds
+(`persistently` in `data/Retry.kt`: after 1, 3, 6 and 8 seconds) before it gives up. It does so inside the run rather than with WorkManager's own
+retry, because these runs are queued one after another and a retried one would hold up the next push's. A scheduled run
+still tries once. The message carries no data and is not
 encrypted (the connector logs "Could not decrypt message, trying with plain text"), so
 each run fetches what its viewer may see. Runs take turns (a lock), so a push arriving
 during the periodic run cannot notify a change twice. Without a distributor, or with the
@@ -651,6 +655,7 @@ Two modules, package `dev.rootiest.status`, Kotlin with Jetpack Compose and Mate
 | `data/StatusCache.kt` | the last good snapshot, saved for the widget and the tile |
 | `data/Settings.kt` | `Appearance`, `ServiceListMode`, `RefreshInterval` and `SettingsStore` (the saved settings: appearance, service list, interval, muted names) |
 | `data/Messages.kt` | the messages in a snapshot: which the list shows, which are notified, which are gone; a message's heading and page (`usableLink`) |
+| `data/Retry.kt` | `persistently`: a call tried again for a while, for the fetch after a push |
 | `data/Auth.kt` | proof and challenge, reading a token, `AuthStore` (a saved sign-in: `forStatus`, `forSupport`) |
 | `data/Tickets.kt` | the support desk's ticket models and `SupportApi` (list, thread, form, create, reply, close; the email path; `SignInNeeded`, `DeskRefused`), and `deskLink` (an emailed link the app opens) |
 | `SupportViewModel.kt` | `SupportUiState`: the desk's sign-in, the ticket list, the open thread, sending replies, closing and opening tickets |
@@ -745,7 +750,7 @@ The `data/` tests live in `core/src/test`, with the JSON fixtures in
 `core/src/test/resources` (the app's screen tests read the same files). `StatusApiTest` parses `status-sample.json`, a saved signed-out
 answer from the live API, and checks that unknown fields are ignored, the backup line parses and follows the time setting, the figures the hub marks for bold are kept, and the mail test and sub-checks parse with or without them (and with no time) and read as the page writes them. `ProblemsTest`
 covers what the widget lists and the Service list arrangements, `CardsTest` how parts join their cards (the card's state, a part
-without its card, older hubs, arranging a card as one), the chart's means and the new fields parsing, `ChangesTest` what counts as a change and muting, `DampingTest` the outage delay, `TimesTest` the time formats and strftime fields, `WidgetContentTest` what each widget choice shows, `SupportTest` what Report an issue fills in, `MessagesTest` which messages are listed, notified and gone, and which links the app opens, `AuthTest` the challenge (the same test vector as rootiest-hub's) and reading a token, `GuestTest` the email path (which links the app takes, each request's JSON, and the desk's real answers in `support-guest-*.json`: its guest form, a refusal, a used link with its token, and a used-up link), `TicketsTest` the support desk's answers (`support-tickets.json`, `support-thread.json`, `support-form.json` and the refusal `support-422.json`, written by rootiest-hub's own API handlers), how the client sends the sign-in and each request's JSON, and how it reads refusals, `MarkdownTest` how messages are drawn and which links open. `LookupsTest` runs
+without its card, older hubs, arranging a card as one), the chart's means and the new fields parsing, `ChangesTest` what counts as a change and muting, `DampingTest` the outage delay, `TimesTest` the time formats and strftime fields, `WidgetContentTest` what each widget choice shows, `SupportTest` what Report an issue fills in, `MessagesTest` which messages are listed, notified and gone, and which links the app opens, `RetryTest` when a failed fetch is tried again, `AuthTest` the challenge (the same test vector as rootiest-hub's) and reading a token, `GuestTest` the email path (which links the app takes, each request's JSON, and the desk's real answers in `support-guest-*.json`: its guest form, a refusal, a used link with its token, and a used-up link), `TicketsTest` the support desk's answers (`support-tickets.json`, `support-thread.json`, `support-form.json` and the refusal `support-422.json`, written by rootiest-hub's own API handlers), how the client sends the sign-in and each request's JSON, and how it reads refusals, `MarkdownTest` how messages are drawn and which links open. `LookupsTest` runs
 the `data/Lookups.kt` functions against the same fixture (it relies on the fixture's
 Notes outage on 2026-10-27, so keep an answer with a service event when refreshing it). Refresh the
 fixture when the API changes:
@@ -768,8 +773,10 @@ desk takes the reply), closing, and the new-ticket form (Report an issue's prefi
 refusals, a hidden service left out), and the email path: the prompt's **Contact us by email**, who is signed in, the guest form
 sending the address with the ticket, asking for a sign-in link, "check your inbox", a guest's new tickets always emailing replies, and Support's own Sign out.
 
-Beside them, `NotifierTest` checks the messages' notifications (channel, heading, what a tap opens, which stay) and `OpenPageTest` a message's page (taken
-once from the intent, the Custom Tab, no browser).
+Beside them, `NotifierTest` checks the messages' notifications (channel, heading, what a tap opens, which stay), `OpenPageTest` a message's page (taken
+once from the intent, the Custom Tab, no browser), and `RefreshWorkerTest` runs the background job itself, with
+WorkManager's `work-testing` and an HTTP client that answers from the test: a push outlives a failed fetch, and a settled
+deploy's notification goes.
 
 To write one, give the screen a fixed state (`StatusScreen` takes a whole `StatusUiState`, so no
 view model or network is involved), wrap it in `RootiestTheme`, then find nodes by their text
