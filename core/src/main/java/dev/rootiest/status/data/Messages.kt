@@ -1,5 +1,6 @@
 package dev.rootiest.status.data
 
+import java.net.URI
 import java.time.Duration
 import java.time.Instant
 
@@ -18,6 +19,25 @@ fun StatusView.messages(): List<Event> = Events.orEmpty().filter { it.Kind == "m
 fun StatusView.recentMessages(): List<Event> {
     val now = runCatching { Instant.parse(Now) }.getOrNull() ?: return emptyList()
     return messages().filter { m -> m.at()?.let { Duration.between(it, now) <= SHOWN_FOR } == true }.take(SHOWN)
+}
+
+// What a message is headed with: its own title, or its severity as it reads ("Warning") when it has none.
+val Event.heading: String get() = Title.ifBlank { Subject }
+
+// Whether a message is about a deploy: one waiting for an approval, or how it ended. Hermes gives them ids that start with this.
+val Event.isDeploy: Boolean get() = Ref.startsWith("deploy-")
+
+// The page a message opens, or null when it has no link or one the app does not open.
+val Event.page: String? get() = usableLink(Link)
+
+// The one site whose links the app opens: Hermes, where a deploy is approved.
+const val LINK_HOST = "hermes.rootiest.dev"
+
+// The link itself when it is an https address on LINK_HOST with no user info and no port but https's own, or null for anything else: a page that
+// passes for the approval page is the one thing a link must never lead to. The host is compared after parsing, so "https://hermes.rootiest.dev@elsewhere.example/" does not pass.
+fun usableLink(link: String?): String? {
+    val uri = link?.let { runCatching { URI(it) }.getOrNull() } ?: return null
+    return link.takeIf { uri.scheme == "https" && uri.host == LINK_HOST && uri.rawUserInfo == null && uri.port in setOf(-1, 443) }
 }
 
 // What the background job remembers having seen, so each message is notified once.

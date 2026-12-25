@@ -51,6 +51,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -63,7 +64,10 @@ import dev.rootiest.status.data.ServiceCard
 import dev.rootiest.status.data.cards
 import dev.rootiest.status.data.Event
 import dev.rootiest.status.data.HostView
+import dev.rootiest.status.data.LINK_HOST
 import dev.rootiest.status.data.Span
+import dev.rootiest.status.data.heading
+import dev.rootiest.status.data.page
 import dev.rootiest.status.data.recentMessages
 import dev.rootiest.status.data.ServiceView
 import dev.rootiest.status.data.ServiceListMode
@@ -94,6 +98,7 @@ fun StatusScreen(
     onOpenSupport: () -> Unit = {},
     onOpenAccount: () -> Unit = {},
     onOpenHistory: (() -> Unit)? = null,
+    onOpenPage: (link: String) -> Unit = {}, // a message's page
 ) {
     Scaffold(
         topBar = {
@@ -115,7 +120,7 @@ fun StatusScreen(
         ) {
             val view = state.view
             when {
-                view != null -> StatusList(view, state.viewFor, listMode, state.error, onOpenService)
+                view != null -> StatusList(view, state.viewFor, listMode, state.error, onOpenService, onOpenPage)
                 state.loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
                 else -> ErrorList(state.error ?: "No data")
             }
@@ -204,6 +209,7 @@ private fun StatusList(
     listMode: ServiceListMode,
     error: String?,
     onOpenService: (String, String) -> Unit,
+    onOpenPage: (String) -> Unit,
 ) {
     val view = full.arranged(listMode)
     val listState = key(viewer) { rememberLazyListState() }
@@ -226,7 +232,7 @@ private fun StatusList(
             val messages = full.recentMessages()
             messages.firstOrNull()?.let { latest ->
                 stickyHeader(key = "latest-message") { SectionHeader("Latest message") }
-                item(key = "message:" + latest.Ref) { MessageRow(latest) }
+                item(key = "message:" + latest.Ref) { MessageRow(latest, onOpenPage) }
             }
             view.Hosts?.takeIf { it.isNotEmpty() }?.let { hosts ->
                 stickyHeader(key = "servers") { SectionHeader("Servers") }
@@ -255,35 +261,55 @@ private fun StatusList(
             }
             messages.drop(1).takeIf { it.isNotEmpty() }?.let { earlier ->
                 stickyHeader(key = "earlier-messages") { SectionHeader("Earlier messages") }
-                items(earlier, key = { "message:" + it.Ref }) { Box(Modifier.padding(bottom = 8.dp)) { MessageRow(it) } }
+                items(earlier, key = { "message:" + it.Ref }) { Box(Modifier.padding(bottom = 8.dp)) { MessageRow(it, onOpenPage) } }
             }
         }
     }
 }
 
-// A message someone wrote: its severity, when, the text, and for staff who it is for.
+// A message someone wrote: its title (its severity without one, which the dot says too), when, the text, and for staff who it is for. One with a page the app
+// may open (a deploy waiting for an approval) says so in its last line, and a tap anywhere on it opens the page. The line names only the site: the rest of
+// the address is what lets someone see the page.
 @Composable
-private fun MessageRow(message: Event) {
+private fun MessageRow(message: Event, onOpenPage: (String) -> Unit) {
     val color = when (message.Severity) {
         "critical" -> palette.Red
         "warn" -> palette.Yellow
         "notice" -> palette.Blue
         else -> palette.Overlay0
     }
-    Column(Modifier.fillMaxWidth().background(palette.Mantle, RoundedCornerShape(12.dp)).padding(12.dp)) {
+    val page = message.page
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        Modifier.fillMaxWidth().background(palette.Mantle, shape)
+            .then(if (page != null) Modifier.clip(shape).clickable(onClickLabel = "Open the page", role = Role.Button) { onOpenPage(page) } else Modifier)
+            .padding(12.dp),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Dot(color)
             Spacer(Modifier.width(8.dp))
-            Text(message.Subject, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.weight(1f))
-            Text(LocalTimeFormat.current.format(message.At, Instant.now()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(message.heading, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            if (message.Title.isBlank()) MessageTime(message)
         }
+        // beside a title, which can be long, the time would leave it half the width
+        if (message.Title.isNotBlank()) MessageTime(message)
         Text(message.Detail, modifier = Modifier.padding(top = 4.dp))
         if (message.Audience.isNotEmpty()) {
             Text("For " + message.Audience.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
         }
+        if (page != null) {
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Open $LINK_HOST", color = palette.Blue)
+                Spacer(Modifier.width(6.dp))
+                Icon(painterResource(R.drawable.ic_tabler_external_link), contentDescription = null, Modifier.size(18.dp), tint = palette.Blue)
+            }
+        }
     }
 }
+
+@Composable
+private fun MessageTime(message: Event) =
+    Text(LocalTimeFormat.current.format(message.At, Instant.now()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 // A list, not a plain Box, so pull-to-refresh still works after a failed first load.
 @Composable

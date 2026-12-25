@@ -244,6 +244,8 @@ data class Event(
     val Severity: String = "", // a message's: info, notice, warn, critical
     val Audience: List<String> = emptyList(), // who a message is for; sent only to staff
     val Notify: Boolean = false, // a message posted to be notified
+    val Title: String = "", // a message's own title, shown in place of its severity; "" when it has none, and from older hubs
+    val Link: String = "", // the page a message is about; "" likewise. The app opens only some (usableLink)
 )
 
 // A piece of a line from the hub (rootiest-hub's Span). Strong marks a figure ("57% free", "6.9 ms", "2.2 MiB"), which the app sets in

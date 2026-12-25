@@ -33,6 +33,7 @@ import dev.rootiest.status.SupportTicket
 import dev.rootiest.status.data.NewTicket
 import dev.rootiest.status.data.ROOTIESTID_ACCOUNT_URL
 import dev.rootiest.status.data.reportProblemTicket
+import dev.rootiest.status.openPage
 import dev.rootiest.status.SupportTickets
 import dev.rootiest.status.SupportViewModel
 import dev.rootiest.status.WatchList
@@ -110,6 +111,7 @@ fun RootiestApp(vm: StatusViewModel, support: SupportViewModel) {
                     onOpenSupport = { backStack.add(SupportTickets) },
                     onOpenAccount = { CustomTabsIntent.Builder().build().launchUrl(context, ROOTIESTID_ACCOUNT_URL.toUri()) },
                     onOpenHistory = { backStack.add(History()) },
+                    onOpenPage = { openPage(context, it) },
                 )
             }
             entry<ServiceDetail> { key ->

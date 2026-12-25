@@ -26,6 +26,18 @@ class StatusApiTest {
     }
 
     @Test
+    fun aMessagesTitleAndLink() {
+        val view = api.parse(
+            """{"Now":"x","Level":"ok","Headline":"h","Groups":[],"Events":[""" +
+                """{"At":"x","Kind":"message","Subject":"Warning","Detail":"d","Ref":"deploy-ask-1-app","Notify":true,"Title":"Approve a deploy","Link":"https://hermes.rootiest.dev/r/1"},""" +
+                """{"At":"x","Kind":"message","Subject":"Info","Detail":"d","Ref":"b"}]}""",
+        )
+        val (ask, plain) = view.Events!!
+        assertEquals("Approve a deploy" to "https://hermes.rootiest.dev/r/1", ask.Title to ask.Link)
+        assertEquals("" to "", plain.Title to plain.Link) // a message without them, or an older hub
+    }
+
+    @Test
     fun shownIsTheHealthOrTheStateFromAnOlderHub() {
         val view = api.parse(
             """{"Now":"x","Level":"ok","Headline":"h","Groups":[{"Name":"G","Services":[""" +

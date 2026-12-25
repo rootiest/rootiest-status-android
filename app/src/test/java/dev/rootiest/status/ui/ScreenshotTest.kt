@@ -156,6 +156,29 @@ class ScreenshotTest {
         )
     }
 
+    // a deploy waiting for an approval, over one that ended: only the first has a page to open
+    @Test fun listDeploy() = shoot("list-deploy") {
+        list(
+            StatusUiState(
+                view = public.copy(
+                    Groups = public.Groups.take(1),
+                    Events = listOf(
+                        Event(
+                            At = public.Now, Kind = "message", Subject = "Warning", Detail = "hermes 1.42.0 for atlas, heracles and hestia. It can be approved until 02:04 UTC.",
+                            Ref = "deploy-ask-2-app", Severity = "warn", Audience = listOf("admins"), Notify = true,
+                            Title = "Hermes 1.42.0 is waiting for your approval", Link = "https://hermes.rootiest.dev/r/0a1b2c",
+                        ),
+                        Event(
+                            At = public.Now, Kind = "message", Subject = "Notice", Detail = "All 3 hosts run it", Ref = "deploy-end-1-app", Severity = "notice",
+                            Audience = listOf("admins"), Notify = true, Title = "Deployed Hermes 1.41.0",
+                        ),
+                    ),
+                ),
+                signedInAs = "Chris", viewFor = "Chris",
+            ),
+        )
+    }
+
     // Mail with Webmail inside its card, as staff see them: each sub-check's state in its color (IMAP down, with why), the mail test
     // that failed in yellow, the Gmail test, and the mail reports with a warning; times as dates, so the picture does not change from one
     // day to the next. Notifications holds Signal push and the MQTT brokers, one of them down, which the card's dot and line say.
@@ -217,12 +240,22 @@ class ScreenshotTest {
         ServiceScreen(StatusUiState(view = public), "Personal", "Notes", muted = false, onMute = {}, onRefresh = {}, onBack = {})
     }
 
-    @Test fun settings() = shoot("settings") {
+    @Test fun settings() = settings("settings")
+
+    private fun settings(name: String) = shoot(name) {
         SettingsScreen(
             Appearance.System, onAppearance = {}, serviceList = ServiceListMode.All, onServiceList = {},
             timeFormat = times, onTimeFormat = {}, mutedCount = 0, notifyAfter = NotifyAfter.Five, onNotifyAfter = {},
             onOpenWatchList = {}, refreshInterval = RefreshInterval.Every15, onRefreshInterval = {}, onOpenLicenses = {}, onBack = {},
         )
+    }
+
+    // with notifications allowed: a row for each channel
+    @Test fun settingsNotifications() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        dev.rootiest.status.Notifier.createChannels(app)
+        settings("settings-notifications")
     }
 
     private val supportApi = dev.rootiest.status.data.SupportApi({ null })

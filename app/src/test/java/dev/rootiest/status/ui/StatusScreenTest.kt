@@ -3,6 +3,12 @@ package dev.rootiest.status.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -73,6 +79,44 @@ class StatusScreenTest {
         set(StatusUiState(view = withMessage))
         compose.waitForIdle()
         compose.onNodeWithText("A message just posted").assertIsDisplayed()
+    }
+
+    private fun showMessage(message: Event): () -> String? {
+        var opened: String? = null
+        compose.setContent {
+            RootiestTheme(dark = true) {
+                StatusScreen(
+                    StatusUiState(view = public.copy(Events = listOf(message))), ServiceListMode.All, onRefresh = {}, onOpenService = { _, _ -> },
+                    onSignIn = {}, onSignOut = {}, onOpenSettings = {}, onOpenPage = { opened = it },
+                )
+            }
+        }
+        return { opened }
+    }
+
+    private val ask = Event(
+        At = public.Now, Kind = "message", Subject = "Warning", Detail = "hermes 1.2.3 for 3 hosts", Ref = "deploy-ask-1-app", Severity = "warn",
+        Title = "Approve a deploy", Link = "https://hermes.rootiest.dev/r/0a1b2c",
+    )
+
+    // A deploy waiting for an approval: its title in place of its severity, the site it opens (never the rest of the address), and the whole row is the button.
+    @Test
+    fun aMessageWithAPageOpensIt() {
+        val opened = showMessage(ask)
+        compose.onNodeWithText("Warning").assertDoesNotExist()
+        compose.onNodeWithText("0a1b2c", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Open hermes.rootiest.dev").assertIsDisplayed()
+        compose.onNodeWithText("Approve a deploy").assertHasClickAction()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .performClick()
+        assertEquals("https://hermes.rootiest.dev/r/0a1b2c", opened())
+    }
+
+    @Test
+    fun aMessageWithAnotherSitesLinkOpensNothing() {
+        showMessage(ask.copy(Title = "", Link = "https://elsewhere.example/r/1"))
+        compose.onNodeWithText("Warning").assertIsDisplayed().assertHasNoClickAction()
+        compose.onNodeWithText("Open ", substring = true).assertDoesNotExist()
     }
 
     // Someone reading further down keeps their place.
