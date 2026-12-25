@@ -30,6 +30,7 @@ enum class Channel(val id: String, val title: String, val description: String, v
 object Notifier {
     private const val OLD_CHANNEL = "changes" // the single channel before 1.4.0
     private const val TEST_ID = 1
+    private const val SIGN_IN_ENDED_ID = 2
 
     // Creates the channels (again is harmless), so they show in the phone's settings before the first change.
     fun createChannels(context: Context) {
@@ -93,6 +94,21 @@ object Notifier {
         val manager = NotificationManagerCompat.from(context)
         for (ref in refs) manager.cancel(idForMessage(ref))
     }
+
+    // Says that the status page's sign-in ended (AuthStore.ended): nothing meant for this person arrives until they sign in again, a deploy to approve included.
+    // Tapping it opens the app, whose account menu then offers Sign in. False when notifications are off and it was not posted.
+    fun signInEnded(context: Context): Boolean {
+        if (!canNotify(context)) return false
+        createChannels(context)
+        post(
+            context, SIGN_IN_ENDED_ID, Channel.Messages, "Your sign-in has ended",
+            "The app now gets only what is public. Sign in again to get the messages and alerts meant for you.", expand = true,
+        )
+        return true
+    }
+
+    // Signed in again, so it is no longer true.
+    fun dismissSignInEnded(context: Context) = NotificationManagerCompat.from(context).cancel(SIGN_IN_ENDED_ID)
 
     fun idForMessage(ref: String) = "message:$ref".hashCode()
 

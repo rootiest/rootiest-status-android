@@ -9,7 +9,9 @@ import androidx.work.ListenableWorker
 import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import androidx.work.testing.TestListenableWorkerBuilder
+import dev.rootiest.status.data.AuthStore
 import dev.rootiest.status.data.StatusCache
+import dev.rootiest.status.signIn
 import java.io.IOException
 import java.time.Instant
 import kotlinx.coroutines.runBlocking
@@ -33,6 +35,7 @@ import org.robolectric.Shadows.shadowOf
 class RefreshWorkerTest {
     private val context: Application = RuntimeEnvironment.getApplication()
     private val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    private val auth = AuthStore.forStatus(context)
 
     @Before
     fun setUp() {
@@ -50,8 +53,8 @@ class RefreshWorkerTest {
         }
     }
 
-    private fun view(events: String = "") =
-        """{"Now":"${Instant.now()}","Level":"ok","Headline":"All systems operational","Groups":[],"Events":[$events]}"""
+    private fun view(staff: Boolean = false, events: String = "") =
+        """{"Now":"${Instant.now()}","Level":"ok","Headline":"All systems operational","Groups":[],"Admin":$staff,"ShowServers":$staff,"Events":[$events]}"""
 
     private val ask = """{"At":"${Instant.now()}","Kind":"message","Subject":"Warning","Detail":"hermes 1.2.3 for 3 hosts","Ref":"deploy-ask-1-app",""" +
         """"Severity":"warn","Notify":true,"Title":"Approve a deploy","Link":"https://hermes.rootiest.dev/r/0a1b2c"}"""
@@ -101,6 +104,41 @@ class RefreshWorkerTest {
         assertEquals(listOf("Approve a deploy"), titles())
         run(Hub(view(events = ask))) // still waiting
         assertEquals(listOf("Approve a deploy"), titles())
+        run(Hub(view()))
+        assertEquals(emptyList<String>(), titles())
+    }
+
+    @Test
+    fun aSignInTheHubNoLongerCountsIsToldOnce() {
+        signIn(auth)
+        run(Hub(view(staff = true)))
+        assertEquals(emptyList<String>(), titles())
+        run(Hub(view(staff = false)))
+        assertEquals(listOf("Your sign-in has ended"), titles())
+
+        manager.cancelAll()
+        run(Hub(view(staff = false)))
+        assertEquals(emptyList<String>(), titles())
+
+        // and once more after the next sign-in ends
+        signIn(auth)
+        run(Hub(view(staff = true)))
+        run(Hub(view(staff = false)))
+        assertEquals(listOf("Your sign-in has ended"), titles())
+    }
+
+    @Test
+    fun aSignInThatRanOutIsToldEvenWhenTheFetchFails() {
+        signIn(auth, expires = Instant.now().epochSecond - 60)
+        run(Hub(null))
+        assertEquals(listOf("Your sign-in has ended"), titles())
+    }
+
+    @Test
+    fun nobodyElseIsTold() {
+        run(Hub(view())) // never signed in
+        signIn(auth)
+        auth.signOut()
         run(Hub(view()))
         assertEquals(emptyList<String>(), titles())
     }

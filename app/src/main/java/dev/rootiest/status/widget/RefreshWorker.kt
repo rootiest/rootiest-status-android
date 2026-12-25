@@ -55,13 +55,13 @@ class RefreshWorker @JvmOverloads constructor(context: Context, params: WorkerPa
     override suspend fun doWork(): Result = running.withLock {
         val cache = StatusCache(applicationContext)
         val auth = AuthStore(applicationContext)
-        val viewer = auth.signedInAs() // before the fetch, so an answer is never credited to a sign-in made after it
-        val api = StatusApi(auth::credentials, client = client)
+        val signIn = auth.credentials() // before the fetch, so an answer is never credited to a sign-in made after it
+        val api = StatusApi({ signIn }, client = client)
         // a failed fetch skips this run; the next one compares against the last states seen, and a waiting outage is
         // checked again in a minute rather than at the next interval
         var due: Instant? = cache.loadPending().takeIf { it.isNotEmpty() }?.let { Instant.now().plusSeconds(60) }
         fetch(api)?.let { view ->
-            StatusUpdates.publish(view, viewer) // on the open list as the notifications go out
+            StatusUpdates.publish(view, auth.answered(signIn, view)) // on the open list as the notifications go out
             val settings = SettingsStore(applicationContext)
             val hold = Duration.ofMinutes(settings.notifyAfter.minutes)
             val states = view.stateMap()
@@ -77,6 +77,8 @@ class RefreshWorker @JvmOverloads constructor(context: Context, params: WorkerPa
             Watch.send(applicationContext, view)
             due = damped.pending.nextDue(hold)
         }
+        // whether or not the fetch worked: that a sign-in ran out needs no answer
+        if (auth.ended() && !auth.endTold && Notifier.signInEnded(applicationContext)) auth.endTold = true
         StatusWidget().updateAll(applicationContext)
         StatusTileService.update(applicationContext)
         // renewed on every run, so the host serving the page learns it soon after a failover (each host keeps its own list)

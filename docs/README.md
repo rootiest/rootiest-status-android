@@ -168,10 +168,25 @@ token (signed by the hub, only read here); the picture is kept only when it is o
 `auth.rootiest.dev`, as the hub's own check, and loaded with Coil, in memory only, so a picture
 changed on RootiestID (same address) shows from the next start of the app. A
 sign-in lasts 14 days, the hub's `STATUS_SESSION_TTL`; once it expires, or after the
-hub's `signout-all`, the app shows the public view again and the menu offers **Sign in**
-(after `signout-all` the name stays until the token's own expiry, but the view is
-public). Notifications then include servers too; a server first seen after signing in
+hub's `signout-all`, the app shows the public view again and the menu offers **Sign in**.
+While signed in, notifications include servers too; a server first seen after signing in
 is not reported as a change.
+
+**When a sign-in ends** on its own, the app says so once, since nothing meant for that person
+arrives from then on, a deploy to approve included. The background job posts "Your sign-in has
+ended" on the Messages channel (`Notifier.signInEnded`), and tapping it opens the app, where the account menu
+offers **Sign in**. It is not said again until they have signed in again, which also takes the
+notification down. Someone who never signed in, or who signed out, is never told
+(`AuthStore.ended`, `endTold`). A sign-in has ended when:
+
+- the token has expired; or
+- the hub no longer counts it. The hub never refuses such a token: it answers it as it answers the public, without saying so.
+  So the app compares the answer with what the sign-in should get (`TokenInfo.refusedBy`, noted
+  by `AuthStore.answered` after each fetch by the app or the background job): a token made for staff whose answer is not for
+  staff (`Admin` false), or anyone's that no longer gets the Servers section it got before (`ShowServers`).
+  For someone who gets neither the staff view nor the servers the two answers can look the same, so only the expiry
+  counts. The app keeps sending such a token, because each of the hub's hosts keeps its own record of who was signed out: when an
+  answer counts it again, the name is back.
 
 ## Account menu and settings
 
@@ -656,7 +671,7 @@ Two modules, package `dev.rootiest.status`, Kotlin with Jetpack Compose and Mate
 | `data/Settings.kt` | `Appearance`, `ServiceListMode`, `RefreshInterval` and `SettingsStore` (the saved settings: appearance, service list, interval, muted names) |
 | `data/Messages.kt` | the messages in a snapshot: which the list shows, which are notified, which are gone; a message's heading and page (`usableLink`) |
 | `data/Retry.kt` | `persistently`: a call tried again for a while, for the fetch after a push |
-| `data/Auth.kt` | proof and challenge, reading a token, `AuthStore` (a saved sign-in: `forStatus`, `forSupport`) |
+| `data/Auth.kt` | proof and challenge, reading a token, `AuthStore` (a saved sign-in: `forStatus`, `forSupport`) and whether it has ended |
 | `data/Tickets.kt` | the support desk's ticket models and `SupportApi` (list, thread, form, create, reply, close; the email path; `SignInNeeded`, `DeskRefused`), and `deskLink` (an emailed link the app opens) |
 | `SupportViewModel.kt` | `SupportUiState`: the desk's sign-in, the ticket list, the open thread, sending replies, closing and opening tickets |
 | `ui/SupportScreen.kt` | Support: the ticket list (or the sign-in prompt) and a ticket's thread with its reply box |
@@ -750,7 +765,7 @@ The `data/` tests live in `core/src/test`, with the JSON fixtures in
 `core/src/test/resources` (the app's screen tests read the same files). `StatusApiTest` parses `status-sample.json`, a saved signed-out
 answer from the live API, and checks that unknown fields are ignored, the backup line parses and follows the time setting, the figures the hub marks for bold are kept, and the mail test and sub-checks parse with or without them (and with no time) and read as the page writes them. `ProblemsTest`
 covers what the widget lists and the Service list arrangements, `CardsTest` how parts join their cards (the card's state, a part
-without its card, older hubs, arranging a card as one), the chart's means and the new fields parsing, `ChangesTest` what counts as a change and muting, `DampingTest` the outage delay, `TimesTest` the time formats and strftime fields, `WidgetContentTest` what each widget choice shows, `SupportTest` what Report an issue fills in, `MessagesTest` which messages are listed, notified and gone, and which links the app opens, `RetryTest` when a failed fetch is tried again, `AuthTest` the challenge (the same test vector as rootiest-hub's) and reading a token, `GuestTest` the email path (which links the app takes, each request's JSON, and the desk's real answers in `support-guest-*.json`: its guest form, a refusal, a used link with its token, and a used-up link), `TicketsTest` the support desk's answers (`support-tickets.json`, `support-thread.json`, `support-form.json` and the refusal `support-422.json`, written by rootiest-hub's own API handlers), how the client sends the sign-in and each request's JSON, and how it reads refusals, `MarkdownTest` how messages are drawn and which links open. `LookupsTest` runs
+without its card, older hubs, arranging a card as one), the chart's means and the new fields parsing, `ChangesTest` what counts as a change and muting, `DampingTest` the outage delay, `TimesTest` the time formats and strftime fields, `WidgetContentTest` what each widget choice shows, `SupportTest` what Report an issue fills in, `MessagesTest` which messages are listed, notified and gone, and which links the app opens, `RetryTest` when a failed fetch is tried again, `AuthTest` the challenge (the same test vector as rootiest-hub's), reading a token and which answers show that the hub no longer counts it, `GuestTest` the email path (which links the app takes, each request's JSON, and the desk's real answers in `support-guest-*.json`: its guest form, a refusal, a used link with its token, and a used-up link), `TicketsTest` the support desk's answers (`support-tickets.json`, `support-thread.json`, `support-form.json` and the refusal `support-422.json`, written by rootiest-hub's own API handlers), how the client sends the sign-in and each request's JSON, and how it reads refusals, `MarkdownTest` how messages are drawn and which links open. `LookupsTest` runs
 the `data/Lookups.kt` functions against the same fixture (it relies on the fixture's
 Notes outage on 2026-10-27, so keep an answer with a service event when refreshing it). Refresh the
 fixture when the API changes:
@@ -774,9 +789,9 @@ refusals, a hidden service left out), and the email path: the prompt's **Contact
 sending the address with the ticket, asking for a sign-in link, "check your inbox", a guest's new tickets always emailing replies, and Support's own Sign out.
 
 Beside them, `NotifierTest` checks the messages' notifications (channel, heading, what a tap opens, which stay), `OpenPageTest` a message's page (taken
-once from the intent, the Custom Tab, no browser), and `RefreshWorkerTest` runs the background job itself, with
-WorkManager's `work-testing` and an HTTP client that answers from the test: a push outlives a failed fetch, and a settled
-deploy's notification goes.
+once from the intent, the Custom Tab, no browser), `SignInEndedTest` when a sign-in has ended, and `RefreshWorkerTest` runs the background job itself, with
+WorkManager's `work-testing` and an HTTP client that answers from the test: a push outlives a failed fetch, a settled deploy's notification goes, and an
+ended sign-in is told once.
 
 To write one, give the screen a fixed state (`StatusScreen` takes a whole `StatusUiState`, so no
 view model or network is involved), wrap it in `RootiestTheme`, then find nodes by their text

@@ -15,6 +15,9 @@ data class StatusView(
     val Hosts: List<HostView>? = null, // null unless the viewer may see the Servers section
     val Groups: List<GroupView> = emptyList(),
     val Events: List<Event>? = null,
+    // Who the hub answered, as far as it says: staff, and someone who may see the Servers section. Null from a hub that does not say
+    val Admin: Boolean? = null,
+    val ShowServers: Boolean? = null,
 )
 
 @Serializable

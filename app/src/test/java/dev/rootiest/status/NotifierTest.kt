@@ -95,4 +95,21 @@ class NotifierTest {
         Notifier.dismissMessages(context, setOf(ask.Ref))
         assertNull(shadowOf(manager).getNotification(Notifier.idForMessage(ask.Ref)))
     }
+
+    @Test
+    fun anEndedSignInIsSaidOnMessagesUntilTheNextOne() {
+        assertTrue(Notifier.signInEnded(context))
+        val n = shadowOf(manager).allNotifications.single()
+        assertEquals("messages", n.channelId)
+        assertEquals("Your sign-in has ended", n.title())
+        assertEquals(MainActivity::class.java.name, n.opens().component?.className)
+        Notifier.dismissSignInEnded(context)
+        assertEquals(0, shadowOf(manager).size())
+    }
+
+    @Test
+    fun withNotificationsOffItIsNotTakenAsSaid() {
+        shadowOf(manager).setNotificationsEnabled(false)
+        assertFalse(Notifier.signInEnded(context))
+    }
 }
