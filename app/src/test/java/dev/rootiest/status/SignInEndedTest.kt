@@ -95,11 +95,14 @@ class SignInEndedTest {
     }
 }
 
-// Signs in as the hub would answer: a token bound to the proof the app has just made. What it returns is what the app then sends.
+// Signs in as the hub would answer. What it returns is what the app then sends.
 internal fun signIn(auth: AuthStore, staff: Boolean = true, expires: Long = 4_000_000_000): Credentials {
-    val challenge = auth.start().substringAfter("challenge=")
-    val body = """{"e":$expires,"v":{"At":1,"Name":"Chris","Admin":$staff,"Challenge":"$challenge"}}"""
-    val token = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(body.toByteArray()) + ".sig"
-    assertTrue(auth.complete(token))
+    assertTrue(auth.complete(tokenFor(auth.start(), staff, expires)))
     return auth.credentials(nowSeconds = 0)!!
+}
+
+// The token the hub sends back for a sign-in begun at this address: bound to the proof the app has just made.
+internal fun tokenFor(signInUrl: String, staff: Boolean = true, expires: Long = 4_000_000_000): String {
+    val body = """{"e":$expires,"v":{"At":1,"Name":"Chris","Admin":$staff,"Challenge":"${signInUrl.substringAfter("challenge=")}"}}"""
+    return java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(body.toByteArray()) + ".sig"
 }

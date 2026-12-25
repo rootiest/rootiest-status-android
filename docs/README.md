@@ -501,8 +501,8 @@ to arrive; ntfy remains the fast path.
   each, and only within a day of being posted, so a phone back after a long time away or an
   account that has just signed in is not told about old news. Nothing is posted on the first run.
   What was seen is kept in `seen-messages.json`. The notification is headed with the message's title, or its
-  severity when it has none. When a message is withdrawn the hub wakes the app,
-  which drops it from the list and takes down its notification if it is still open; one whose time is up goes at the next run.
+  severity when it has none. When a message is withdrawn, or its time is up, the hub wakes the app,
+  which drops it from the list and takes down its notification if it is still open.
 - **A message's page.** A message can carry a link (the hub's `Link`): Hermes posts one when a deploy waits for an approval, to the page
   where it is approved with a passkey. Tapping that notification opens the page in a Custom Tab of the phone's default browser, whichever that
   is (`openPage` in `Links.kt`). The tab is a task of its own, so swiping the app away does not close a half-done approval, and with no browser on
@@ -575,7 +575,8 @@ the job at once (expedited on Android 12+). The support desk posts `ticket <id>`
 address instead (see [Support tickets](#support-tickets)), which goes to `SupportReplyWorker`. A phone that a push has just woken often has
 no working network yet, and nothing repeats a push, so a run started by one tries the fetch again for about 20 seconds
 (`persistently` in `data/Retry.kt`: after 1, 3, 6 and 8 seconds) before it gives up. It does so inside the run rather than with WorkManager's own
-retry, because these runs are queued one after another and a retried one would hold up the next push's. A scheduled run
+retry, because these runs are queued one after another and a retried one would hold up the next push's. Each try is made with the sign-in kept at that
+moment, so one after the person signed out is the public's. A scheduled run
 still tries once. The message carries no data and is not
 encrypted (the connector logs "Could not decrypt message, trying with plain text"), so
 each run fetches what its viewer may see. Runs take turns (a lock), so a push arriving
@@ -790,8 +791,11 @@ sending the address with the ticket, asking for a sign-in link, "check your inbo
 
 Beside them, `NotifierTest` checks the messages' notifications (channel, heading, what a tap opens, which stay), `OpenPageTest` a message's page (taken
 once from the intent, the Custom Tab, no browser), `SignInEndedTest` when a sign-in has ended, and `RefreshWorkerTest` runs the background job itself, with
-WorkManager's `work-testing` and an HTTP client that answers from the test: a push outlives a failed fetch, a settled deploy's notification goes, and an
-ended sign-in is told once.
+WorkManager's `work-testing` and an HTTP client that answers from the test: a push outlives a failed fetch, each try goes out with the sign-in of that moment, a settled
+deploy's notification goes, and an ended sign-in is told once. `MainActivityTest` starts the activity itself: a message's page opens once, turning the phone included,
+another app's link does not, and signing in takes down the notification that it had ended. `StatusViewModelTest` checks that the account menu follows
+what the background job learns of the sign-in. Both classes fetch from the live address on their own, so these two tests use the `Offline` rule, which sends every request
+nowhere.
 
 To write one, give the screen a fixed state (`StatusScreen` takes a whole `StatusUiState`, so no
 view model or network is involved), wrap it in `RootiestTheme`, then find nodes by their text

@@ -21,6 +21,7 @@ import dev.rootiest.status.StatusTileService
 import dev.rootiest.status.StatusUpdates
 import dev.rootiest.status.Watch
 import dev.rootiest.status.data.AuthStore
+import dev.rootiest.status.data.Credentials
 import dev.rootiest.status.data.SettingsStore
 import dev.rootiest.status.data.StatusApi
 import dev.rootiest.status.data.StatusCache
@@ -55,8 +56,10 @@ class RefreshWorker @JvmOverloads constructor(context: Context, params: WorkerPa
     override suspend fun doWork(): Result = running.withLock {
         val cache = StatusCache(applicationContext)
         val auth = AuthStore(applicationContext)
-        val signIn = auth.credentials() // before the fetch, so an answer is never credited to a sign-in made after it
-        val api = StatusApi({ signIn }, client = client)
+        // Read again for each try after a push, which can go on long enough for the person to sign in or out meanwhile, and kept with the try, so an answer is
+        // never credited to a sign-in made after it was asked for.
+        var signIn: Credentials? = null
+        val api = StatusApi({ auth.credentials().also { signIn = it } }, client = client)
         // a failed fetch skips this run; the next one compares against the last states seen, and a waiting outage is
         // checked again in a minute rather than at the next interval
         var due: Instant? = cache.loadPending().takeIf { it.isNotEmpty() }?.let { Instant.now().plusSeconds(60) }

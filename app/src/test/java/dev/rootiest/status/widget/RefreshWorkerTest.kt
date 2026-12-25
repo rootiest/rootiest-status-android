@@ -22,6 +22,7 @@ import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Test
@@ -46,7 +47,11 @@ class RefreshWorkerTest {
     // Answers each request with the next of [answers], the last one from then on; null fails, as a phone without a working network does.
     private class Hub(private vararg val answers: String?) : Interceptor {
         var asked = 0
+        val signIns = mutableListOf<String?>() // what each request was sent with
+        var whenAsked: () -> Unit = {}
         override fun intercept(chain: Interceptor.Chain): Response {
+            signIns += chain.request().header("Authorization")
+            whenAsked()
             val body = answers[minOf(asked++, answers.lastIndex)] ?: throw IOException("no network")
             return Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK")
                 .body(body.toResponseBody("application/json".toMediaType())).build()
@@ -86,6 +91,26 @@ class RefreshWorkerTest {
         run(hub, pushed = true)
         assertEquals(2, hub.asked)
         assertEquals(listOf("Approve a deploy"), titles())
+    }
+
+    // The tries go on for some seconds, long enough for the person to sign out in the app meanwhile.
+    @Test
+    fun aTryAfterSigningOutIsNotMadeAsThem() {
+        val sent = signIn(auth)
+        val hub = Hub(null, view(events = ask))
+        hub.whenAsked = { auth.signOut() }
+        run(hub, pushed = true)
+        assertEquals(listOf("Bearer ${sent.token}", null), hub.signIns)
+        assertFalse(auth.ended())
+    }
+
+    @Test
+    fun aTryAfterSigningInIsMadeAsThem() {
+        val hub = Hub(null, view(staff = true, events = ask))
+        hub.whenAsked = { if (hub.asked == 0) signIn(auth) }
+        run(hub, pushed = true)
+        assertEquals(listOf(null, "Bearer ${auth.credentials()!!.token}"), hub.signIns)
+        assertEquals("Chris", auth.signedInAs())
     }
 
     @Test
