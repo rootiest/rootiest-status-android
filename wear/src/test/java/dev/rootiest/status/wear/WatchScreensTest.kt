@@ -27,9 +27,10 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 // The watch's screens at a Pixel Watch's size, without the scaffold's clock, which would differ on every run. ./gradlew recordRoborazziDebug saves new goldens after a deliberate change.
+// Drawn as Android 16 (SDK 36), as the phone app's are: on SDK 37, Robolectric before 4.19 now and then captures an empty window.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w227dp-h227dp-round-watch-xhdpi")
+@Config(sdk = [36], qualifiers = "w227dp-h227dp-round-watch-xhdpi")
 class WatchScreensTest {
     @get:Rule
     val compose = createComposeRule()

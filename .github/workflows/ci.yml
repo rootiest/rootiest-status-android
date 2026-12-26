@@ -17,6 +17,13 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+      # the Android versions the tests run on: Robolectric downloads them itself, so the Gradle cache does not hold them, and a failed
+      # download fails the test class
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-
       - name: Test
         run: ./tests/run-tests.sh
       # what the screenshots looked like and how they differ from the goldens, to download when they do
@@ -24,7 +31,9 @@ jobs:
         if: failure()
         with:
           name: screenshot-diffs
-          path: app/build/outputs/roborazzi/
+          path: |
+            app/build/outputs/roborazzi/
+            wear/build/outputs/roborazzi/
       - name: Build debug APKs
         run: ./gradlew --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4

@@ -1,6 +1,5 @@
 package dev.rootiest.status.ui
 
-import android.content.Context
 import android.widget.FrameLayout
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -12,10 +11,8 @@ import androidx.core.view.drawToBitmap
 import androidx.glance.appwidget.AppWidgetId
 import androidx.glance.appwidget.compose
 import androidx.test.core.app.ApplicationProvider
-import coil3.ImageLoader
-import coil3.SingletonImageLoader
-import coil3.serviceLoaderEnabled
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.rootiest.status.NoNetworkImages
 import dev.rootiest.status.StatusUiState
 import dev.rootiest.status.data.Appearance
 import dev.rootiest.status.data.BackupLine
@@ -62,12 +59,16 @@ import org.robolectric.annotation.GraphicsMode
 // Screenshots of the screens and the widget, compared with the golden images in src/test/screenshots. They catch what
 // the behaviour tests cannot see: colours, spacing, corners. ./gradlew recordRoborazziDebug saves new goldens after a
 // deliberate change; tests/run-tests.sh verifies against them.
+// Drawn as Android 16 (SDK 36): on SDK 37, Robolectric before 4.19 now and then captures an empty window (docs/README.md, "Screenshot tests").
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w360dp-h740dp-xhdpi")
+@Config(sdk = [36], qualifiers = "w360dp-h740dp-xhdpi")
 class ScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
+
+    @get:Rule
+    val images = NoNetworkImages()
 
     private val public = StatusApi().parse(javaClass.getResource("/status-sample.json")!!.readText())
 
@@ -111,13 +112,6 @@ class ScreenshotTest {
 
     @Before
     fun fixedZone() = TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
-
-    // No network fetcher, so the service icons never load from icons.rootiest.fyi and the pictures always show the plain logo
-    // that stands in for them.
-    @Before
-    fun noNetworkImages() = SingletonImageLoader.setUnsafe(
-        ImageLoader.Builder(ApplicationProvider.getApplicationContext<Context>()).serviceLoaderEnabled(false).build(),
-    )
 
     @After
     fun restoreZone() = TimeZone.setDefault(zone)

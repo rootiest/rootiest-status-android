@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import dev.rootiest.status.NoNetworkImages
 import dev.rootiest.status.StatusUiState
 import dev.rootiest.status.data.BackupLine
 import dev.rootiest.status.data.CheckView
@@ -42,6 +43,9 @@ import org.robolectric.RobolectricTestRunner
 class StatusScreenTest {
     @get:Rule
     val compose = createComposeRule()
+
+    @get:Rule
+    val images = NoNetworkImages()
 
     // the public view: rootiest-hub's real answer to a signed-out request, which has no Servers section
     private val public = StatusApi().parse(javaClass.getResource("/status-sample.json")!!.readText())
