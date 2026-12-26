@@ -25,11 +25,13 @@ The app shows the same snapshot as [status.rootiest.dev](https://status.rootiest
 - every group of services: the service's icon with its state dot as a badge on it (its health when it has health checks; see
   [Icons](#icons)), uptime text (its percentage in bold from the hub's `UptimeRich`: "**99.750%** over 60 days") and the per-day uptime strip, and
   for a service that publishes a backup report the hub's backup line ("Last backup 3 h
-  ago (...)"), grey when unknown and yellow when the backup is older than the hub
-  allows (`Backup`, rootiest-hub's `BackupView`; also on the detail screen). Its time
-  follows Settings > Times, built from the hub's `At` and `Detail`; a hub that sends
-  only `Text` is shown as it is. The time and the line's figures (counts, sizes, delivery times) are in bold, from
-  the hub's `TextRich` and `DetailRich`, and so are the mail test's, the Gmail test's and the mail reports' below.
+  ago (...)", or "Last backup 2 h ago · copy 3 days ago (...)" for restic services with a
+  weekly second copy), grey when unknown and yellow when the backup or its second copy is
+  older than the hub allows (`Backup`, rootiest-hub's `BackupView`; also on the detail screen).
+  Its times follow Settings > Times, built from the hub's `At`, `CopyAt` (when set) and
+  `Detail`; a hub that sends only `Text` is shown as it is. The times and the line's figures
+  (counts, sizes, delivery times) are in bold, from the hub's `TextRich` and `DetailRich`,
+  and so are the mail test's, the Gmail test's and the mail reports' below.
 - for staff, a service's sub-checks on one line under its detail, as the page writes them
   ("SMTP submission up · IMAP up" under Mail, "Login page up · RootiestID sign-in up" under
   Webmail; `Checks`, rootiest-hub's `CheckView`), each state in its colour, "unknown" in grey

@@ -102,24 +102,39 @@ data class CheckView(
     val text: String get() = "$Name $shownState" + if (Reason.isNotEmpty()) ": $Reason" else ""
 }
 
-// The line about a service's last backup, as the page shows it under the service ("Last backup 3 h ago (...)").
-// At (ISO 8601) and Detail ("Atlas → Hestia, 2.2 MiB") are its parts, sent by newer hubs so the time can follow Settings.
+// The line about a service's last backup, as the page shows it under the service ("Last backup 3 h ago (...)", or with "· copy ..." for
+// restic services that keep a weekly second copy). At (ISO 8601), Detail ("Atlas → Hestia, 2.2 MiB") and CopyAt (optional, ISO 8601) are
+// its parts, sent by newer hubs so the times can follow Settings.
 @Serializable
 data class BackupLine(
     val Text: String,
     val Level: String = "unknown", // ok, warn (older than the hub allows), unknown (no report)
     val At: String = "",
     val Detail: String = "",
+    val CopyAt: String = "",
     val TextRich: List<Span> = emptyList(), // Text and Detail with their figures marked Strong; empty from older hubs
     val DetailRich: List<Span> = emptyList(),
 ) {
     // The line with the time written by Settings > Times; the hub's own text when it sent no parts.
-    fun text(times: TimeFormat, now: Instant): String =
-        if (At.isBlank() || Detail.isBlank()) Text else "Last backup ${times.format(At, now)} ($Detail)"
+    fun text(times: TimeFormat, now: Instant): String = when {
+        At.isBlank() || Detail.isBlank() -> Text
+        CopyAt.isBlank() -> "Last backup ${times.format(At, now)} ($Detail)"
+        else -> "Last backup ${times.format(At, now)} · copy ${times.format(CopyAt, now)} ($Detail)"
+    }
 
-    // The same line with its figures marked for bold: the time, and the detail's own figures.
-    fun rich(times: TimeFormat, now: Instant): List<Span> =
-        if (At.isBlank() || Detail.isBlank()) TextRich.ifEmpty { listOf(Span(Text)) } else reportLine("Last backup ", times.format(At, now), DetailRich.ifEmpty { listOf(Span(Detail)) })
+    // The same line with its figures marked for bold: the time(s), and the detail's own figures.
+    fun rich(times: TimeFormat, now: Instant): List<Span> {
+        if (At.isBlank() || Detail.isBlank()) return TextRich.ifEmpty { listOf(Span(Text)) }
+        val detail = DetailRich.ifEmpty { listOf(Span(Detail)) }
+        if (CopyAt.isBlank()) return reportLine("Last backup ", times.format(At, now), detail)
+        return listOf(
+            Span("Last backup "),
+            Span(times.format(At, now), Strong = true),
+            Span(" · copy "),
+            Span(times.format(CopyAt, now), Strong = true),
+            Span(" ("),
+        ) + detail + Span(")")
+    }
 }
 
 // The line about a service's last end-to-end mail test, the same shape as BackupLine (rootiest-hub's MailTestView): "Last mail test 4 h
