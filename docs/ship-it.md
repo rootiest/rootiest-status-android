@@ -32,7 +32,7 @@ name; anything left out uses that step's defaults.
   within a minute of the push. Find the run by commit:
   `gh run list -R rootiest/rootiest-status-android --commit <sha>`, then `gh run watch <id>`.
 - One workflow, `CI`: tests, then the debug APKs. It takes about three minutes.
-- On a failure, screenshot diffs are in the run's `screenshot-diffs` artifact.
+- On a failure, the phone and watch screenshot diffs are in the run's `screenshot-diffs` artifact.
 
 ## merge-it
 - Merge method: merge commit.

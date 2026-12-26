@@ -795,7 +795,8 @@ WorkManager's `work-testing` and an HTTP client that answers from the test: a pu
 deploy's notification goes, and an ended sign-in is told once. `MainActivityTest` starts the activity itself: a message's page opens once, turning the phone included,
 another app's link does not, and signing in takes down the notification that it had ended. `StatusViewModelTest` checks that the account menu follows
 what the background job learns of the sign-in. Both classes fetch from the live address on their own, so these two tests use the `Offline` rule, which sends every request
-nowhere.
+nowhere. `StatusScreenTest` and `ScreenshotTest` draw service icons and use the `NoNetworkImages` rule: an image loader without
+network, taken out again after each test.
 
 To write one, give the screen a fixed state (`StatusScreen` takes a whole `StatusUiState`, so no
 view model or network is involved), wrap it in `RootiestTheme`, then find nodes by their text
@@ -818,9 +819,15 @@ looks:
 git diff --stat app/src/test/screenshots   # and look at the new images before committing them
 ```
 
-When a comparison fails, `app/build/outputs/roborazzi/` holds each failing image as drawn
-(`*_actual.png`) and a side-by-side with the differences marked (`*_compare.png`); CI uploads
-that folder as the `screenshot-diffs` artifact.
+When a comparison fails, `app/build/outputs/roborazzi/` (`wear/build/outputs/roborazzi/` for the
+watch) holds each failing image as drawn (`*_actual.png`) and a side-by-side with the differences
+marked (`*_compare.png`); CI uploads both folders as the `screenshot-diffs` artifact.
+
+`ScreenshotTest` and `WatchScreensTest` draw as Android 16 (`sdk = [36]` in their `@Config`); the
+other tests run on the target SDK. On SDK 37, Robolectric before 4.19 drops frames drawn quickly
+one after another, so a capture now and then showed an empty window
+([robolectric#11807](https://github.com/robolectric/robolectric/pull/11807)). Take the pin out
+with the update to 4.19 or later; a new class with screenshots needs it until then.
 
 What the images can and cannot show:
 
@@ -902,8 +909,9 @@ and CI holds no secrets.
 `.github/workflows/ci.yml` is a GitHub-only workflow: the Android build needs the SDK
 and about 2 GB of Gradle heap, more than the Gitea runners are sized for. It runs on every
 push the Gitea push mirror copies to GitHub, and on demand. It runs the tests, builds
-the debug APK and uploads it as the `app-debug` artifact. Results appear on GitHub,
-not on the Gitea pull request.
+the debug APK and uploads it as the `app-debug` artifact. The Android versions Robolectric
+downloads for the tests (`~/.m2/repository/org/robolectric`) are cached between runs. Results
+appear on GitHub, not on the Gitea pull request.
 
 ## Roadmap
 
