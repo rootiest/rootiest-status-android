@@ -106,6 +106,59 @@ class StatusApiTest {
     }
 
     @Test
+    fun backupCopyAgeIsShownWhenCopyAtIsSet() {
+        val now = java.time.Instant.parse("2026-11-02T16:05:00Z")
+        val utc24 = TimeFormat(utc = true, hours = ClockHours.H24, date = DateStyle.Iso)
+        val relative = TimeFormat(style = TimeStyle.Relative, utc = true, hours = ClockHours.H24, date = DateStyle.Iso)
+
+        // JSON without CopyAt defaults it to empty and renders without a copy clause
+        val withoutCopy = api.parse(
+            """{"Now":"x","Level":"ok","Headline":"h","Groups":[{"Name":"G","Services":[{"Name":"Notes","State":"up","Backup":{""" +
+                """"Text":"Last backup 2 h ago (Heracles → Backblaze, 281.2 MiB)","Level":"ok",""" +
+                """"At":"2026-11-02T14:05:00Z","Detail":"Heracles → Backblaze, 281.2 MiB"}}]}]}""",
+        ).Groups[0].Services[0].Backup!!
+        assertEquals("", withoutCopy.CopyAt)
+        assertEquals("Last backup 2 h ago (Heracles → Backblaze, 281.2 MiB)", withoutCopy.text(relative, now))
+
+        // fresh second copy: parsed from JSON, formatted with Settings > Times, and both times marked Strong
+        val freshCopy = api.parse(
+            """{"Now":"x","Level":"ok","Headline":"h","Groups":[{"Name":"G","Services":[{"Name":"Notes","State":"up","Backup":{""" +
+                """"Text":"Backup 2h · copy 3d · 281.2 MiB","Level":"ok",""" +
+                """"At":"2026-11-02T14:05:00Z","CopyAt":"2026-10-30T16:05:00Z","Detail":"Heracles → Backblaze, 281.2 MiB",""" +
+                """"DetailRich":[{"Text":"Heracles → Backblaze, "},{"Text":"281.2 MiB","Strong":true}]}}]}]}""",
+        ).Groups[0].Services[0].Backup!!
+        assertEquals("2026-10-30T16:05:00Z", freshCopy.CopyAt)
+        assertEquals("Last backup 2 h ago · copy 3 days ago (Heracles → Backblaze, 281.2 MiB)", freshCopy.text(relative, now))
+        assertEquals("Last backup 2026-11-02 14:05 UTC · copy 2026-10-30 16:05 UTC (Heracles → Backblaze, 281.2 MiB)", freshCopy.text(utc24, now))
+        assertEquals(
+            listOf(
+                Span("Last backup "),
+                Span("2026-11-02 14:05 UTC", Strong = true),
+                Span(" · copy "),
+                Span("2026-10-30 16:05 UTC", Strong = true),
+                Span(" ("),
+                Span("Heracles → Backblaze, "),
+                Span("281.2 MiB", Strong = true),
+                Span(")"),
+            ),
+            freshCopy.rich(utc24, now),
+        )
+        assertEquals(freshCopy.text(utc24, now), freshCopy.rich(utc24, now).plain())
+
+        // overdue second copy (> 9 days, Level = "warn"): relative falls back to clock after 7 days
+        val overdueCopy = BackupLine(
+            Text = "Backup 2h · copy 10d · 281.2 MiB",
+            Level = "warn",
+            At = "2026-11-02T14:05:00Z",
+            Detail = "Heracles → Backblaze, 281.2 MiB",
+            CopyAt = "2026-10-23T16:05:00Z",
+        )
+        assertEquals("Last backup 2 h ago · copy 2026-10-23 16:05 UTC (Heracles → Backblaze, 281.2 MiB)", overdueCopy.text(relative, now))
+        assertEquals("Last backup 2026-11-02 14:05 UTC · copy 2026-10-23 16:05 UTC (Heracles → Backblaze, 281.2 MiB)", overdueCopy.text(utc24, now))
+        assertEquals(overdueCopy.text(relative, now), overdueCopy.rich(relative, now).plain())
+    }
+
+    @Test
     fun keepsTheFiguresTheHubMarks() {
         // as rootiest-hub sends them: each server line, and a report line's text and detail, as spans with the figures Strong
         val view = api.parse(
