@@ -74,7 +74,7 @@ data class ServiceView(
     val GmailTest: GmailTestLine? = null, // only for a service with a Gmail delivery test (Mail), and only for staff
     val MailReports: MailReportsLine? = null, // only for a service that summarises DMARC and TLS reports (Mail), and only for staff
     val Spark: Spark = Spark(), // its response time over the last 24 hours; drawn for staff only
-    val Runs: List<MiniChart> = emptyList(), // its periodic tests' charts over the last week (Mail's mail and Gmail tests); staff only
+    val Runs: List<MiniChart> = emptyList(), // its periodic tests' charts over the last week (Mail's), and its devices' over the last day (Bluetooth); staff only
 ) {
     // the uptime line, its percentage marked for bold when the hub marked it
     val uptimeLine: List<Span>
@@ -227,6 +227,8 @@ data class Spark(
 // One chart of a service's periodic test (rootiest-hub's MiniChart, in a service's Runs): its Label ("Mail test", "To Gmail", "From
 // Gmail"), the span it covers ("7 d"), its latest run's time ("4 s", or "no runs"), and its line, one point a run, in a 120 by 24 box
 // (Class lrun). Spark.Title says how many runs, the latest and the slowest; Has is false with no run in that time.
+// A service that counts devices (Bluetooth) has one too: "Devices" over "24 h", valued "0 of 36", with a line for the visible ones (Class
+// lvis) and one for the connected ones (l1).
 @Serializable
 data class MiniChart(
     val Label: String,

@@ -65,7 +65,9 @@ The app shows the same snapshot as [status.rootiest.dev](https://status.rootiest
   line's mean under it; each part under **In this card** has its own small chart. Under it, for
   Mail, its tests' runs over the last week (`Runs`, rootiest-hub's `MiniChart`s: "Mail test",
   "To Gmail", "From Gmail"), one peach line each with its span ("7 d") and its latest time, or
-  "no runs" when none succeeded in that time.
+  "no runs" when none succeeded in that time. MA and CT Bluetooth have one of their devices over
+  the last 24 hours the same way: green for the visible ones, mauve for the connected ones, and
+  the latest count ("0 of 36").
 
 **Messages** are what someone posted on the status page's Recent events list: the newest five
 of the last week that this viewer may read, with their severity and time, and for staff who
