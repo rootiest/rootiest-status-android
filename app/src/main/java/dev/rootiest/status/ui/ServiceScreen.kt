@@ -201,7 +201,8 @@ private fun Summary(service: ServiceView, cardService: ServiceView?, onOpenServi
     }
 }
 
-// A part of this service's card: its state, its lines, its own response-time chart, and a thin uptime strip. Tapping it opens its screen.
+// A part of this service's card: its state, its lines, its own response-time chart and any others (Bluetooth's devices), and a thin uptime
+// strip. Tapping it opens its screen.
 @Composable
 private fun PartSummary(part: ServiceView, onClick: () -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = palette.Mantle), modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
@@ -216,6 +217,7 @@ private fun PartSummary(part: ServiceView, onClick: () -> Unit) {
             if (part.Uptime.isNotEmpty()) Text(part.uptimeLine.annotated(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (part.hasLines) Column { ServiceLines(part) }
             ResponseChart(part.Spark, height = 24.dp)
+            RunCharts(part.Runs)
             UptimeBar(part.Bar, height = 8.dp)
         }
     }

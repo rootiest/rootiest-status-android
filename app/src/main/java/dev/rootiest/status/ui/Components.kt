@@ -225,8 +225,9 @@ internal fun ResponseChart(spark: Spark, modifier: Modifier = Modifier, height: 
     ChartRow("24 h", spark.mean, modifier) { SparkCanvas(spark, Spark.WIDTH, Spark.HEIGHT, Modifier.weight(1f).height(height)) }
 }
 
-// The charts of a service's periodic tests over the last week, one line a run, as the page draws them beside its card's footer: each
-// test's name and span on the left, its latest time on the right ("no runs" without a chart when none succeeded in that time).
+// The charts of a service's periodic tests over the last week, one point a run, and of the devices it counts over the last day, as the
+// page draws them beside its card's footer: each one's name and span on the left, its latest figure on the right ("no runs" without a
+// chart when no test succeeded in that time).
 @Composable
 internal fun RunCharts(runs: List<MiniChart>) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -302,5 +303,6 @@ private fun lineColor(cls: String): Color = when (cls) {
     "l2" -> palette.Teal
     "lhb" -> palette.Pink
     "lrun" -> palette.Peach // a test's runs
+    "lvis" -> palette.Green // the devices a service can see; the connected ones are l1
     else -> palette.Blue
 }

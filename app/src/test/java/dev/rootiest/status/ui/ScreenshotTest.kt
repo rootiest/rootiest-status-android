@@ -230,6 +230,32 @@ class ScreenshotTest {
         ServiceScreen(StatusUiState(view = mailView), "Messaging", "Mail", muted = false, onMute = {}, onRefresh = {}, onBack = {})
     }
 
+    // a card whose parts have charts of their own: Bluetooth's devices, visible (green) and connected (mauve), under its response time
+    private fun beat(d: String, ms: Int) = Spark(true, listOf(SparkPath("lhb", d)), "Average response time, last 24 hours: Hestia $ms ms")
+    private val smartHome = GroupView(
+        "Smart home",
+        listOf(
+            ServiceView(ID = "home", Name = "MA Home Assistant", Host = "ma-hass.rootiest.dev", State = "up", Shown = "up", Uptime = "99.95% over 60 days", Bar = public.Groups[0].Services[0].Bar, Icon = "rootiest-hass"),
+            ServiceView(
+                ID = "ma-zigbee", PartOf = "home", Name = "MA Zigbee", Host = "zigbee2mqtt", Direct = true, State = "up", Shown = "up", Uptime = "99.98% over 60 days",
+                Bar = public.Groups[0].Services[0].Bar, Icon = "rootiest-zigbee", Detail = "12 devices",
+                Spark = beat("M2.0 41.6L4.9 41.6L7.8 41.6L10.7 41.6L13.6 41.6L16.5 41.6L19.4 41.6L22.3 41.6L25.1 41.6L28.0 41.6L30.9 41.6L33.8 41.6L36.7 41.6L39.6 41.6L42.5 41.6L45.4 41.6L48.3 41.6L51.2 41.6L54.1 41.6L57.0 41.6L59.9 41.6L62.8 41.6L65.7 41.6L68.6 41.6L71.4 41.6L74.3 41.6L77.2 41.6L80.1 41.6L83.0 41.6L85.9 41.6L88.8 41.6L91.7 41.6L94.6 41.6L97.5 41.6L100.4 41.6L103.3 41.6L106.2 41.6L109.1 41.6L112.0 41.6L114.9 41.6L117.7 41.6L120.6 41.6L123.5 41.6L126.4 41.6L129.3 41.6L132.2 41.6L135.1 41.6L138.0 41.6", 1),
+            ),
+            ServiceView(
+                ID = "ma-bluetooth", PartOf = "home", Name = "MA Bluetooth", Host = "hci0", Direct = true, State = "up", Shown = "up", Uptime = "100.00% over 60 days",
+                Bar = public.Groups[0].Services[0].Bar, Icon = "rootiest-bluetooth", Detail = "0 of 36 devices connected",
+                Spark = beat("M2.0 33.0L4.9 34.7L7.8 31.3L10.7 33.0L13.6 34.7L16.5 31.2L19.4 33.1L22.3 34.7L25.1 31.2L28.0 33.1L30.9 34.7L33.8 31.2L36.7 33.1L39.6 34.7L42.5 31.2L45.4 33.2L48.3 34.6L51.2 31.2L54.1 33.2L57.0 34.6L59.9 31.2L62.8 33.2L65.7 34.6L68.6 31.2L71.4 33.3L74.3 34.6L77.2 31.1L80.1 33.3L83.0 34.6L85.9 31.1L88.8 33.3L91.7 34.5L94.6 31.1L97.5 33.4L100.4 34.5L103.3 31.1L106.2 33.4L109.1 34.5L112.0 31.1L114.9 33.4L117.7 34.5L120.6 31.1L123.5 33.5L126.4 34.4L129.3 31.1L132.2 33.5L135.1 34.4L138.0 31.1", 26),
+                Runs = listOf(
+                    MiniChart("Devices", "24 h", "0 of 36", Spark(true, listOf(SparkPath("lvis", "M2.0 7.0L4.5 8.6L6.9 7.5L9.4 7.1L11.9 9.2L14.3 9.9L16.8 8.4L19.3 8.8L21.7 10.8L24.2 10.4L26.7 8.8L29.1 9.8L31.6 11.2L34.1 9.7L36.6 8.6L39.0 10.0L41.5 10.3L44.0 8.3L46.4 7.7L48.9 9.2L51.4 8.5L53.8 6.3L56.3 6.6L58.8 7.8L61.2 6.2L63.7 4.6L66.2 5.6L68.6 6.2L71.1 4.2L73.6 3.5L76.0 5.1L78.5 4.9L81.0 3.0L83.4 3.5L85.9 5.2L88.4 4.4L90.9 3.1L93.3 4.6L95.8 5.9L98.3 4.7L100.7 4.3L103.2 6.4L105.7 7.1L108.1 5.7L110.6 6.3L113.1 8.5L115.5 8.3L118.0 7.1"), SparkPath("l1", "M2.0 22.0L4.5 22.0L6.9 22.0L9.4 22.0L11.9 22.0L14.3 22.0L16.8 22.0L19.3 22.0L21.7 22.0L24.2 22.0L26.7 22.0L29.1 22.0L31.6 22.0L34.1 22.0L36.6 22.0L39.0 22.0L41.5 22.0L44.0 22.0L46.4 22.0L48.9 22.0L51.4 22.0L53.8 22.0L56.3 22.0L58.8 22.0L61.2 22.0L63.7 22.0L66.2 22.0L68.6 22.0L71.1 22.0L73.6 22.0L76.0 20.9L78.5 20.9L81.0 20.9L83.4 20.9L85.9 22.0L88.4 22.0L90.9 22.0L93.3 22.0L95.8 22.0L98.3 22.0L100.7 22.0L103.2 22.0L105.7 22.0L108.1 22.0L110.6 22.0L113.1 22.0L115.5 22.0L118.0 22.0")), "Devices, last 24 hours: 0 of 36 connected now; 34 visible on average, 43 at most")),
+                ),
+            ),
+        ),
+    )
+
+    @Test fun serviceHomeAssistant() = shoot("service-home-assistant") {
+        ServiceScreen(StatusUiState(view = public.copy(Groups = listOf(smartHome))), "Smart home", "MA Home Assistant", muted = false, onMute = {}, onRefresh = {}, onBack = {})
+    }
+
     @Test fun serviceDetail() = shoot("service-notes") {
         ServiceScreen(StatusUiState(view = public), "Personal", "Notes", muted = false, onMute = {}, onRefresh = {}, onBack = {})
     }
