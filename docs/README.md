@@ -62,8 +62,8 @@ The app shows the same snapshot as [status.rootiest.dev](https://status.rootiest
 - for staff, on the detail screen, the service's response-time chart over the last 24 hours as
   the hub draws it (`Spark`: one SVG path per edge server, blue then mauve, or one pink line timed
   by a server's heartbeat), with "24 h" on its left, the mean of its lines on its right, and each
-  line's mean under it; each part under **In this card** has its own small chart. Under it, for
-  Mail, its tests' runs over the last week (`Runs`, rootiest-hub's `MiniChart`s: "Mail test",
+  line's mean under it; each part under **In this card** has its own small chart, with its `Runs`
+  (below) under that. Under it, for Mail, its tests' runs over the last week (`Runs`, rootiest-hub's `MiniChart`s: "Mail test",
   "To Gmail", "From Gmail"), one peach line each with its span ("7 d") and its latest time, or
   "no runs" when none succeeded in that time. MA and CT Bluetooth have one of their devices over
   the last 24 hours the same way: green for the visible ones, mauve for the connected ones, and
