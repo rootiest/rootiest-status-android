@@ -182,6 +182,20 @@ class StatusApiTest {
     }
 
     @Test
+    fun keepsTheToneOfADetailsCount() {
+        // as rootiest-hub sends a count of smart home devices; any other detail, and an older hub's, is plain text
+        val services = api.parse(
+            """{"Now":"x","Level":"ok","Headline":"h","Groups":[{"Name":"G","Services":[""" +
+                """{"Name":"CT Devices","State":"up","Detail":"1 of 7 devices offline (planned)",""" +
+                """"DetailRich":[{"Text":"1 of 7","Strong":true,"Tone":"warn"},{"Text":" devices offline (planned)"}]},""" +
+                """{"Name":"MA Zigbee","State":"up","Detail":"12 devices"}]}]}""",
+        ).Groups[0].Services
+        assertEquals(listOf(Span("1 of 7", Strong = true, Tone = "warn"), Span(" devices offline (planned)")), services[0].detailLine)
+        assertEquals(services[0].Detail, services[0].detailLine.plain())
+        assertEquals(listOf(Span("12 devices")), services[1].detailLine)
+    }
+
+    @Test
     fun parsesTheMailTestAndChecks() {
         // as rootiest-hub's MailTestView and CheckView encode them since #176; staff only, so the live signed-out answer has neither
         val view = api.parse(

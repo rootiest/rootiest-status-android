@@ -16,7 +16,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
@@ -28,6 +33,7 @@ import androidx.wear.compose.material3.Text
 import dev.rootiest.status.data.BackupLine
 import dev.rootiest.status.data.Event
 import dev.rootiest.status.data.ServiceView
+import dev.rootiest.status.data.Span
 import dev.rootiest.status.data.StatusView
 import dev.rootiest.status.data.eventsFor
 import dev.rootiest.status.data.service
@@ -83,7 +89,7 @@ internal fun ServiceDetail(name: String, service: ServiceView?, events: List<Eve
             }
             item { Note(if (service.Planned) "${service.shownState} (planned)" else service.shownState, Color(levelColor(levelOf(service.shownState)))) }
             if (service.Uptime.isNotEmpty()) item { Note(service.Uptime, Muted) }
-            if (service.Detail.isNotEmpty()) item { Note(service.Detail, Color.Unspecified) }
+            if (service.Detail.isNotEmpty()) item { Note(service.detailLine.annotated(), Color.Unspecified) }
             if (service.Note.isNotEmpty()) item { Note(service.Note, Muted) }
             // compact: only the sub-checks that are down, with why, and the mail test only when it needs a look
             service.failingChecks.forEach { check -> item { Note(check.text, Color(levelColor("bad"))) } }
@@ -99,6 +105,14 @@ internal fun ServiceDetail(name: String, service: ServiceView?, events: List<Eve
                 events.forEach { event -> item { EventRow(event, now) } }
             }
         }
+    }
+}
+
+// As the phone's: figures in bold, and in their tone's colour when they have one.
+private fun List<Span>.annotated(): AnnotatedString = buildAnnotatedString {
+    forEach {
+        val color = if (it.Tone.isEmpty()) Color.Unspecified else Color(levelColor(it.Tone))
+        withStyle(SpanStyle(color = color, fontWeight = if (it.Strong) FontWeight.Bold else null)) { append(it.Text) }
     }
 }
 

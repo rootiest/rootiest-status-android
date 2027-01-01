@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
@@ -132,7 +133,10 @@ internal fun Section(name: String) {
 
 // A short centred line of its own
 @Composable
-internal fun Note(text: String, color: Color) {
+internal fun Note(text: String, color: Color) = Note(AnnotatedString(text), color)
+
+@Composable
+internal fun Note(text: AnnotatedString, color: Color) {
     Text(
         text,
         color = color,

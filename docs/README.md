@@ -32,6 +32,9 @@ The app shows the same snapshot as [status.rootiest.dev](https://status.rootiest
   `Detail`; a hub that sends only `Text` is shown as it is. The times and the line's figures
   (counts, sizes, delivery times) are in bold, from the hub's `TextRich` and `DetailRich`,
   and so are the mail test's, the Gmail test's and the mail reports' below.
+- a service's detail line. For a count of smart home devices the hub sends it as `DetailRich`, whose count has a `Tone`:
+  green when all are online, yellow when every offline device is planned, red otherwise ("**1 of 7** devices offline
+  (planned)"). The watch shows the same;
 - for staff, a service's sub-checks on one line under its detail, as the page writes them
   ("SMTP submission up · IMAP up" under Mail, "Login page up · RootiestID sign-in up" under
   Webmail; `Checks`, rootiest-hub's `CheckView`), each state in its colour, "unknown" in grey
