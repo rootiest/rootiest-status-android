@@ -60,6 +60,7 @@ data class ServiceView(
     val UptimeRich: List<Span> = emptyList(), // Uptime with its percentage marked Strong ("99.750%"); empty from older hubs
     val Bar: List<BarCell> = emptyList(),
     val Detail: String = "",
+    val DetailRich: List<Span> = emptyList(), // Detail with its count marked Strong and toned ("1 of 7" devices offline); empty for most services and from older hubs
     val Planned: Boolean = false,
     val Backup: BackupLine? = null, // only for services that publish a backup report
     val MailTest: MailTestLine? = null, // only for a service with an end-to-end mail test (Mail), and only for staff
@@ -79,6 +80,10 @@ data class ServiceView(
     // the uptime line, its percentage marked for bold when the hub marked it
     val uptimeLine: List<Span>
         get() = UptimeRich.ifEmpty { listOf(Span(Uptime)) }
+
+    // the detail line, its count marked when the hub marked it
+    val detailLine: List<Span>
+        get() = DetailRich.ifEmpty { listOf(Span(Detail)) }
 
     // What to show for the service: the hub's Shown, or its State from a hub too old to send one.
     val shownState: String get() = Shown.ifEmpty { State }
@@ -269,9 +274,10 @@ data class Event(
 )
 
 // A piece of a line from the hub (rootiest-hub's Span). Strong marks a figure ("57% free", "6.9 ms", "2.2 MiB"), which the app sets in
-// bold so it stands out from its label, as the page does.
+// bold so it stands out from its label, as the page does. Tone colours a figure that says how things are: ok, warn or bad, or "" for the
+// line's own colour.
 @Serializable
-data class Span(val Text: String, val Strong: Boolean = false)
+data class Span(val Text: String, val Strong: Boolean = false, val Tone: String = "")
 
 // A report's line: what it is, when it ran (Strong), and what it found in brackets ("Last backup 3 h ago (Atlas → Hestia, 2.2 MiB)").
 internal fun reportLine(what: String, time: String, detail: List<Span>): List<Span> =

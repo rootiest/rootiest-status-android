@@ -167,7 +167,7 @@ internal fun MailReportsText(reports: MailReportsLine) {
 @Composable
 internal fun ServiceLines(service: ServiceView, note: Boolean = true) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    if (service.Detail.isNotEmpty()) Text(service.Detail, style = MaterialTheme.typography.bodySmall, color = muted)
+    if (service.Detail.isNotEmpty()) Text(service.detailLine.annotated(), style = MaterialTheme.typography.bodySmall, color = muted)
     if (note && service.Note.isNotEmpty()) Text(service.Note, style = MaterialTheme.typography.bodySmall, color = muted)
     if (service.Checks.isNotEmpty()) ChecksText(service.Checks)
     service.Backup?.let { BackupText(it) }
@@ -191,9 +191,15 @@ private fun ReportText(text: AnnotatedString, level: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = color)
 }
 
-// A line from the hub with its figures in bold, as the page sets them.
-internal fun List<Span>.annotated(): AnnotatedString = buildAnnotatedString {
-    forEach { if (it.Strong) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(it.Text) } else append(it.Text) }
+// A line from the hub with its figures in bold, as the page sets them, and in their tone's colour when they have one.
+@Composable
+internal fun List<Span>.annotated(): AnnotatedString {
+    val tones = map { if (it.Tone.isEmpty()) Color.Unspecified else toneOf(it.Tone) }
+    return buildAnnotatedString {
+        forEachIndexed { i, span ->
+            withStyle(SpanStyle(color = tones[i], fontWeight = if (span.Strong) FontWeight.Bold else null)) { append(span.Text) }
+        }
+    }
 }
 
 // A service's sub-checks on one line, as the page shows them: "SMTP submission up · IMAP up", each state in its colour, and why a
